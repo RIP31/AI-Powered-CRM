@@ -16,6 +16,7 @@ PROBLEM_JSON = "application/problem+json"
 class AppError(Exception):
     status_code: int = 400
     title: str = "Bad request"
+    headers: dict[str, str] | None = None
 
     def __init__(self, detail: str | None = None) -> None:
         super().__init__(detail or self.title)
@@ -51,6 +52,11 @@ class RateLimitedError(AppError):
     status_code = 429
     title = "Too many requests"
 
+    def __init__(self, detail: str | None = None, retry_after: int | None = None) -> None:
+        super().__init__(detail)
+        if retry_after is not None:
+            self.headers = {"Retry-After": str(retry_after)}
+
 
 class UpstreamError(AppError):
     """A service we depend on (e.g. the LLM provider) failed or refused."""
@@ -60,7 +66,12 @@ class UpstreamError(AppError):
 
 
 def _problem(
-    status: int, title: str, detail: str, request: Request, **extra: object
+    status: int,
+    title: str,
+    detail: str,
+    request: Request,
+    headers: dict[str, str] | None = None,
+    **extra: object,
 ) -> JSONResponse:
     body: dict[str, object] = {
         "type": "about:blank",
@@ -70,14 +81,14 @@ def _problem(
         "instance": request.url.path,
         **extra,
     }
-    headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
+    headers = {**(headers or {}), **({"WWW-Authenticate": "Bearer"} if status == 401 else {})}
     return JSONResponse(body, status_code=status, media_type=PROBLEM_JSON, headers=headers)
 
 
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(request: Request, exc: AppError) -> JSONResponse:
-        return _problem(exc.status_code, exc.title, exc.detail, request)
+        return _problem(exc.status_code, exc.title, exc.detail, request, headers=exc.headers)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:

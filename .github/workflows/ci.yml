@@ -60,3 +60,38 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+
+  # Builds both images and boots the production stack end to end: migrations, the settings
+  # safety checks, nginx and Caddy (with a self-signed certificate for "localhost").
+  production-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate a throwaway production .env
+        run: |
+          pw=$(openssl rand -hex 16)
+          cat > .env <<ENV
+          POSTGRES_USER=crm
+          POSTGRES_PASSWORD=$pw
+          POSTGRES_DB=crm
+          DATABASE_URL=postgresql+asyncpg://crm:$pw@db:5432/crm
+          REDIS_URL=redis://redis:6379/0
+          JWT_SECRET=$(openssl rand -hex 32)
+          CORS_ORIGINS=
+          DOMAIN=localhost
+          ACME_EMAIL=ci@example.com
+          ENV
+      - name: Build and start
+        run: docker compose -f docker-compose.prod.yml up -d --build --wait --wait-timeout 300
+      - name: Check HTTPS, health and security headers
+        run: |
+          curl -kfsS https://localhost/health | grep -q '"status":"ok"'
+          headers=$(curl -kfsSI https://localhost/login)
+          echo "$headers"
+          echo "$headers" | grep -qi '^strict-transport-security:'
+          echo "$headers" | grep -qi '^content-security-policy:'
+          echo "$headers" | grep -qi '^x-frame-options: DENY'
+          test "$(curl -ks -o /dev/null -w '%{http_code}' https://localhost/api/v1/leads)" = 401
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs --no-color

@@ -14,7 +14,7 @@
 | 10 | Synthetic data generator and CSV import | ✅ |
 | 11 | Lead scoring model (labelled "demo model") | ✅ |
 | 12 | AI email assistant (LLM provider interface) | ✅ |
-| 13 | Reports and pipeline-weighted forecast | |
-| 14 | Hardening and deployment | |
+| 13 | Reports and pipeline-weighted forecast | ✅ |
+| 14 | Hardening and deployment | ✅ |
 
 Later: churn prediction, segmentation (RFM, then K-Means), sentiment analysis, AI sales copilot.

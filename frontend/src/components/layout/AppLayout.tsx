@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Building2,
   CheckSquare,
   KanbanSquare,
@@ -27,6 +28,7 @@ const NAV = [
   { to: '/contacts', label: 'Contacts', icon: UsersRound },
   { to: '/pipeline', label: 'Pipeline', icon: KanbanSquare },
   { to: '/tasks', label: 'Tasks', icon: CheckSquare },
+  { to: '/reports', label: 'Reports', icon: BarChart3 },
 ]
 const ADMIN_NAV = [{ to: '/users', label: 'Users & teams', icon: Users }]
 

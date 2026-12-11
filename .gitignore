@@ -28,3 +28,4 @@ backend/ml/artifacts/*
 
 # Local Redis snapshots
 dump.rdb
+backups/

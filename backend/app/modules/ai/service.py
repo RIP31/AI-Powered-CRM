@@ -3,16 +3,13 @@
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
 
-from redis.asyncio import Redis
-from redis.exceptions import RedisError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
+from app.core import rate_limit
 from app.core.config import get_settings
-from app.core.exceptions import RateLimitedError
 from app.modules.accounts.models import Account
 from app.modules.activities.models import Activity
 from app.modules.ai.prompts import SYSTEM, build_prompt
@@ -36,26 +33,14 @@ class DraftResult:
 
 
 async def _check_rate_limit(user_id: uuid.UUID) -> None:
-    """At most AI_DRAFTS_PER_HOUR drafts per user per clock hour (caps provider spend).
-
-    If Redis is down we let the request through and log it, rather than take the feature down.
-    """
-    settings = get_settings()
-    key = f"ai:drafts:{user_id}:{datetime.now(UTC):%Y%m%d%H}"
-    redis = Redis.from_url(settings.redis_url, socket_connect_timeout=1, socket_timeout=1)
-    try:
-        count = await redis.incr(key)
-        if count == 1:
-            await redis.expire(key, 3600)
-    except RedisError:
-        logger.warning("rate limit check skipped: redis unavailable")
-        return
-    finally:
-        await redis.aclose()
-    if count > settings.ai_drafts_per_hour:
-        raise RateLimitedError(
-            f"You've reached {settings.ai_drafts_per_hour} AI drafts this hour. Try again later."
-        )
+    """At most AI_DRAFTS_PER_HOUR drafts per user per clock hour (caps provider spend)."""
+    limit = get_settings().ai_drafts_per_hour
+    await rate_limit.enforce(
+        f"ai:drafts:{user_id}",
+        limit,
+        3600,
+        f"You've reached {limit} AI drafts this hour. Try again later.",
+    )
 
 
 async def _recent_activity(

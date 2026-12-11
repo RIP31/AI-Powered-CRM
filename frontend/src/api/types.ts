@@ -67,3 +67,12 @@ export type EmailDraft = S['EmailDraftOut']
 export type EmailDraftRequest = S['EmailDraftRequest']
 export type AIStatus = S['AIStatus']
 export type ScoreBand = NonNullable<Lead['score_band']>
+
+export type ReportSummary = S['Summary']
+export type SummaryFigures = S['SummaryFigures']
+export type RevenueReport = S['RevenueReport']
+export type FunnelReport = S['FunnelReport']
+export type SourceReport = S['SourceReport']
+export type RepReport = S['RepReport']
+export type ForecastReport = S['ForecastReport']
+export type ForecastBucket = S['ForecastBucket']

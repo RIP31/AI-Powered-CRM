@@ -1,0 +1,20 @@
+# HTTPS in front of the app. Caddy gets and renews Let's Encrypt certificates on its own;
+# the domain's DNS A/AAAA record must point at this server and ports 80/443 must be open.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		# Browsers will only use HTTPS for this site for a year. Only enable includeSubDomains
+		# or preload once every subdomain serves HTTPS.
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# Caddy replaces any X-Forwarded-For sent by the client with the real address, so the
+	# app's per-IP login limits can't be dodged by spoofing the header.
+	reverse_proxy frontend:8080
+}

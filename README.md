@@ -3,9 +3,9 @@
 A full-stack CRM with AI features: lead scoring, an LLM email assistant and sales forecasting.
 It's a FastAPI modular monolith on PostgreSQL and Redis, with a React + TypeScript frontend.
 
-> **Status:** steps 1–7 of 14 are done: the foundation, authentication and roles, and the core
-> CRM backend (accounts, contacts, leads, deals and pipeline, activities, tasks, reminders).
-> See [docs/roadmap.md](docs/roadmap.md).
+> **Status:** all 14 planned steps are done. That covers the core CRM, the React app, demo data and
+> CSV import, a demo lead-scoring model, an AI email assistant, reports with a pipeline-weighted
+> forecast, and a hardened single-server production setup. See [docs/roadmap.md](docs/roadmap.md).
 
 ## Quick start (Docker)
 
@@ -101,10 +101,10 @@ docs/            architecture and roadmap
 | Activities | CRUD (calls, emails, meetings, notes) |
 | Tasks | CRUD, `POST /tasks/{id}/complete`, filters `overdue`, `due_after`, `due_before` |
 | Notifications | `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all` |
-
 | Imports | `POST /imports/leads` (CSV, `dry_run=true` by default), `GET /imports/leads/template` |
 | Scoring | `GET /scoring/model` (model card), `POST /scoring/rescore` (admin) |
 | AI | `POST /ai/email-drafts`, `GET /ai/status` |
+| Reports | `GET /reports/summary`, `/revenue`, `/funnel`, `/leads-by-source`, `/forecast`, `/rep-performance` (managers and admins); `start`/`end` dates |
 
 Lists accept `limit`, `offset`, `q` (search) and `sort` (e.g. `-created_at`, `-score`).
 
@@ -154,5 +154,34 @@ activity. You edit it, then copy it or log it as an email activity. Nothing is e
 CRM fields are treated as untrusted. They go inside tagged blocks that the model is told never
 to obey. Drafts are rate-limited per user (`AI_DRAFTS_PER_HOUR`) and audited, recording the
 provider and model but not the content.
+
+## Reports and forecast
+
+The Reports page (`/reports`) shows:
+
+- **KPIs** for a period (30 or 90 days, 12 months, or year to date), each compared with the
+  period before: won revenue, deals won, win rate, average deal size, sales cycle, new leads,
+  lead conversion, and the open pipeline.
+- **Forecast:** open deals grouped by expected close month. *Weighted* is the amount × the
+  stage's win probability. *Committed* is deals at stages of 75% or higher. *Best case* is
+  everything open. Deals whose close date has passed go in an **Overdue** bucket instead of
+  being counted as this month's revenue.
+- **Revenue by month, pipeline funnel, leads by source**, and a **team leaderboard** for
+  managers and admins.
+- **"Are the stage probabilities realistic?"** compares each stage's configured probability with
+  the actual win rate of closed deals that reached it. The forecast is only as good as those
+  probabilities.
+
+Reports follow the same visibility rules as the record screens, so a rep sees their own numbers
+and a manager sees their team's. Every chart has a table view. Dates are UTC and amounts are
+summed in one currency, and the page warns if deals use several currencies.
+
+## Production
+
+`docker-compose.prod.yml` runs the stack on one server behind Caddy (automatic HTTPS). The
+database, Redis and the API aren't exposed, migrations run as a one-shot step, and the API
+refuses to start with unsafe settings. Sign-in is rate-limited, and `deploy/backup.sh` takes
+nightly database dumps. See [docs/deployment.md](docs/deployment.md) and
+[docs/security.md](docs/security.md).
 
 More detail: [docs/architecture.md](docs/architecture.md).

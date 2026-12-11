@@ -631,6 +631,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Forecast
+         * @description Open pipeline by expected close month: best case, weighted and committed.
+         */
+        get: operations["forecast_api_v1_reports_forecast_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/funnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Funnel
+         * @description Stage-by-stage reach of deals created in the period, with historical win rates.
+         */
+        get: operations["funnel_api_v1_reports_funnel_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/leads-by-source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leads By Source
+         * @description Leads created in the period by source, how many converted, and the revenue won.
+         */
+        get: operations["leads_by_source_api_v1_reports_leads_by_source_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/rep-performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rep Performance
+         * @description Per-person pipeline, results and activity. Managers see their team, admins everyone.
+         */
+        get: operations["rep_performance_api_v1_reports_rep_performance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/revenue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Revenue
+         * @description Won revenue and won/lost deal counts per calendar month (UTC).
+         */
+        get: operations["revenue_api_v1_reports_revenue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Summary
+         * @description Headline KPIs for the period and the period before it, plus the open pipeline now.
+         */
+        get: operations["summary_api_v1_reports_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scoring/model": {
         parameters: {
             query?: never;
@@ -1278,6 +1398,83 @@ export interface components {
              */
             tone: "friendly" | "formal" | "concise";
         };
+        /**
+         * ForecastBucket
+         * @description Open deals grouped by expected close date.
+         *
+         *     pipeline: everything that could close (best case).
+         *     weighted: amount x stage probability, the expected value.
+         *     committed: deals in stages at or above the commit threshold.
+         */
+        ForecastBucket: {
+            /** Committed */
+            committed: number;
+            /** Deals */
+            deals: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Month */
+            month: string | null;
+            /** Pipeline */
+            pipeline: number;
+            /** Weighted */
+            weighted: number;
+            /** Won */
+            won: number;
+        };
+        /** ForecastReport */
+        ForecastReport: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Buckets */
+            buckets: components["schemas"]["ForecastBucket"][];
+            /** Commit Threshold */
+            commit_threshold: number;
+            /** Total Committed */
+            total_committed: number;
+            /** Total Pipeline */
+            total_pipeline: number;
+            /** Total Weighted */
+            total_weighted: number;
+        };
+        /** FunnelReport */
+        FunnelReport: {
+            /** Deals */
+            deals: number;
+            /** Lost */
+            lost: number;
+            period: components["schemas"]["Period"];
+            /** Pipeline Id */
+            pipeline_id: string;
+            /** Pipeline Name */
+            pipeline_name: string;
+            /** Stages */
+            stages: components["schemas"]["FunnelStage"][];
+            /** Won */
+            won: number;
+        };
+        /** FunnelStage */
+        FunnelStage: {
+            /** Closed After Reaching */
+            closed_after_reaching: number;
+            /** Configured Probability */
+            configured_probability: number;
+            /** Historical Win Rate */
+            historical_win_rate: number | null;
+            /** Name */
+            name: string;
+            /** Position */
+            position: number;
+            /** Reached */
+            reached: number;
+            /** Stage Id */
+            stage_id: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1735,6 +1932,19 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Period */
+        Period: {
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+        };
         /** PipelineBoard */
         PipelineBoard: {
             /** Columns */
@@ -1789,12 +1999,61 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** RepReport */
+        RepReport: {
+            period: components["schemas"]["Period"];
+            /** Reps */
+            reps: components["schemas"]["RepRow"][];
+        };
+        /** RepRow */
+        RepRow: {
+            /** Activities */
+            activities: number;
+            /** Full Name */
+            full_name: string;
+            /** Lost Deals */
+            lost_deals: number;
+            /** Open Deals */
+            open_deals: number;
+            /** Open Pipeline */
+            open_pipeline: number;
+            /** User Id */
+            user_id: string;
+            /** Weighted Pipeline */
+            weighted_pipeline: number;
+            /** Win Rate */
+            win_rate: number | null;
+            /** Won Deals */
+            won_deals: number;
+            /** Won Revenue */
+            won_revenue: number;
+        };
         /** RescoreResult */
         RescoreResult: {
             /** Model Version */
             model_version: string;
             /** Scored */
             scored: number;
+        };
+        /** RevenueMonth */
+        RevenueMonth: {
+            /** Lost Deals */
+            lost_deals: number;
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Won Deals */
+            won_deals: number;
+            /** Won Revenue */
+            won_revenue: number;
+        };
+        /** RevenueReport */
+        RevenueReport: {
+            /** Months */
+            months: components["schemas"]["RevenueMonth"][];
+            period: components["schemas"]["Period"];
         };
         /**
          * Role
@@ -1814,6 +2073,25 @@ export interface components {
             key: string;
             /** Label */
             label: string;
+        };
+        /** SourceReport */
+        SourceReport: {
+            period: components["schemas"]["Period"];
+            /** Sources */
+            sources: components["schemas"]["SourceRow"][];
+        };
+        /** SourceRow */
+        SourceRow: {
+            /** Conversion Rate */
+            conversion_rate: number | null;
+            /** Converted */
+            converted: number;
+            /** Leads */
+            leads: number;
+            /** Source */
+            source: string;
+            /** Won Revenue */
+            won_revenue: number;
         };
         /** StageHistoryOut */
         StageHistoryOut: {
@@ -1873,6 +2151,45 @@ export interface components {
             position: number;
             /** Win Probability */
             win_probability: string;
+        };
+        /**
+         * Summary
+         * @description Headline numbers for a period, with the previous period of the same length.
+         */
+        Summary: {
+            /** Currencies */
+            currencies: string[];
+            current: components["schemas"]["SummaryFigures"];
+            /** Open Deals */
+            open_deals: number;
+            /** Open Pipeline */
+            open_pipeline: number;
+            period: components["schemas"]["Period"];
+            previous: components["schemas"]["SummaryFigures"];
+            previous_period: components["schemas"]["Period"];
+            /** Weighted Pipeline */
+            weighted_pipeline: number;
+        };
+        /** SummaryFigures */
+        SummaryFigures: {
+            /** Avg Deal Size */
+            avg_deal_size: number | null;
+            /** Avg Sales Cycle Days */
+            avg_sales_cycle_days: number | null;
+            /** Converted Leads */
+            converted_leads: number;
+            /** Lead Conversion Rate */
+            lead_conversion_rate: number | null;
+            /** Lost Deals */
+            lost_deals: number;
+            /** New Leads */
+            new_leads: number;
+            /** Win Rate */
+            win_rate: number | null;
+            /** Won Deals */
+            won_deals: number;
+            /** Won Revenue */
+            won_revenue: number;
         };
         /** TaskCreate */
         TaskCreate: {
@@ -3658,6 +3975,208 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PipelineBoard"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forecast_api_v1_reports_forecast_get: {
+        parameters: {
+            query?: {
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    funnel_api_v1_reports_funnel_get: {
+        parameters: {
+            query?: {
+                /** @description First day (inclusive). Default: 90 days ago. */
+                start?: string | null;
+                /** @description Last day (inclusive). Default: today (UTC). */
+                end?: string | null;
+                pipeline_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leads_by_source_api_v1_reports_leads_by_source_get: {
+        parameters: {
+            query?: {
+                /** @description First day (inclusive). Default: 90 days ago. */
+                start?: string | null;
+                /** @description Last day (inclusive). Default: today (UTC). */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rep_performance_api_v1_reports_rep_performance_get: {
+        parameters: {
+            query?: {
+                /** @description First day (inclusive). Default: 90 days ago. */
+                start?: string | null;
+                /** @description Last day (inclusive). Default: today (UTC). */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revenue_api_v1_reports_revenue_get: {
+        parameters: {
+            query?: {
+                /** @description First day (inclusive). Default: 90 days ago. */
+                start?: string | null;
+                /** @description Last day (inclusive). Default: today (UTC). */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevenueReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_api_v1_reports_summary_get: {
+        parameters: {
+            query?: {
+                /** @description First day (inclusive). Default: 90 days ago. */
+                start?: string | null;
+                /** @description Last day (inclusive). Default: today (UTC). */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
                 };
             };
             /** @description Validation Error */

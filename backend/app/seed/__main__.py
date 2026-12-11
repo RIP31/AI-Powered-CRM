@@ -198,6 +198,11 @@ async def seed(org_name: str, n_leads: int, seed_value: int, password: str) -> d
                 if outcome != "open" and not finished:
                     stage = rng.choice(open_stages)
                 amount = s.estimated_value or Decimal(rng.randrange(2_000, 80_000, 500))
+                # Reps keep most open deals' close dates current; a few slip (the forecast
+                # shows those as overdue).
+                expected_close = deal_closed
+                if not finished and deal_closed < now and rng.random() > 0.15:
+                    expected_close = now + timedelta(days=rng.uniform(3, 150))
                 deal = Deal(
                     organization_id=org.id,
                     owner_id=owner.id,
@@ -207,7 +212,7 @@ async def seed(org_name: str, n_leads: int, seed_value: int, password: str) -> d
                     pipeline_id=pipeline.id,
                     stage_id=stage.id,
                     amount=amount,
-                    expected_close_date=(deal_closed if not finished else deal_closed).date(),
+                    expected_close_date=expected_close.date(),
                     status=DealStatus(outcome) if finished else DealStatus.OPEN,
                     closed_at=deal_closed if finished else None,
                     lost_reason=rng.choice(("Chose a competitor", "No budget", "Went quiet"))
@@ -218,17 +223,31 @@ async def seed(org_name: str, n_leads: int, seed_value: int, password: str) -> d
                 )
                 session.add(deal)
                 await session.flush()
-                session.add(
-                    DealStageHistory(
-                        organization_id=org.id,
-                        deal_id=deal.id,
-                        from_stage_id=None,
-                        to_stage_id=stage.id,
-                        amount=amount,
-                        changed_by_id=owner.id,
-                        changed_at=closed_at,
+                # Walk the deal through the board so funnel and win-rate reports have a
+                # realistic history: open deals pass every stage up to their current one,
+                # won deals pass them all, lost deals drop out somewhere along the way.
+                if stage is won_stage:
+                    path = [*open_stages, won_stage]
+                elif stage is lost_stage:
+                    path = [*open_stages[: rng.randint(1, len(open_stages))], lost_stage]
+                else:
+                    path = open_stages[: open_stages.index(stage) + 1]
+                path_end = deal_closed if finished else closed_at + (now - closed_at) * 0.8
+                step = (path_end - closed_at) / max(len(path) - 1, 1)
+                previous = None
+                for index, visited in enumerate(path):
+                    session.add(
+                        DealStageHistory(
+                            organization_id=org.id,
+                            deal_id=deal.id,
+                            from_stage_id=previous.id if previous else None,
+                            to_stage_id=visited.id,
+                            amount=amount,
+                            changed_by_id=owner.id,
+                            changed_at=closed_at + step * index,
+                        )
                     )
-                )
+                    previous = visited
                 counts["deals"] += 1
                 lead.status = LeadStatus.CONVERTED
                 lead.converted_at = closed_at

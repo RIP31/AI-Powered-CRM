@@ -23,12 +23,27 @@ from app.modules.deals.router import router as deals_router
 from app.modules.imports.router import router as imports_router
 from app.modules.leads.router import router as leads_router
 from app.modules.notifications.router import router as notifications_router
+from app.modules.reports.router import router as reports_router
 from app.modules.scoring.router import router as scoring_router
 from app.modules.tasks.router import router as tasks_router
 from app.modules.teams.router import router as teams_router
 from app.modules.users.router import router as users_router
 
 logger = logging.getLogger("app.request")
+
+# Sent on every response. The API only returns JSON, so its CSP forbids everything; the
+# SPA's own CSP is set by nginx (frontend/security-headers.conf). HSTS is added by the
+# TLS proxy (deploy/Caddyfile), which is the only part that knows HTTPS is in use.
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+}
+API_HEADERS = {
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    # Responses carry tokens and customer data: never store them in shared or browser caches.
+    "Cache-Control": "no-store",
+}
 
 
 def create_app() -> FastAPI:
@@ -61,6 +76,10 @@ def create_app() -> FastAPI:
         finally:
             request_id_var.reset(token)
         response.headers["X-Request-ID"] = request_id
+        response.headers.update(SECURITY_HEADERS)
+        if request.url.path.startswith(settings.api_prefix):
+            for name, value in API_HEADERS.items():
+                response.headers.setdefault(name, value)
         logger.info(
             "request",
             extra={
@@ -93,6 +112,7 @@ def create_app() -> FastAPI:
         imports_router,
         scoring_router,
         ai_router,
+        reports_router,
     ):
         app.include_router(router, prefix=settings.api_prefix)
     return app

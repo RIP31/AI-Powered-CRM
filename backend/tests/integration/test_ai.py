@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.exceptions import RateLimitedError
 from app.modules.ai import service as ai_service
 from app.modules.ai.providers import DraftRequest, EmailDraft
 from app.modules.audit.models import AuditLog
@@ -116,7 +117,7 @@ async def test_rate_limit(client: AsyncClient, acme: Org, monkeypatch: pytest.Mo
     async def limited(_user_id: object) -> None:
         calls["n"] += 1
         if calls["n"] > 1:
-            raise ai_service.RateLimitedError("slow down")
+            raise RateLimitedError("slow down")
 
     monkeypatch.setattr(ai_service, "_check_rate_limit", limited)
     lead = await _lead(client, acme.rep_a)
