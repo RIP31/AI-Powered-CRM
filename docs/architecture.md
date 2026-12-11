@@ -33,6 +33,53 @@ without schema changes.
 - The current user is re-loaded from the database on each request, so deactivation and role
   changes apply immediately rather than when the token expires.
 
+## CRM records
+
+```mermaid
+erDiagram
+  ACCOUNTS ||--o{ CONTACTS : employs
+  ACCOUNTS ||--o{ DEALS : has
+  CONTACTS ||--o{ DEALS : "primary contact"
+  LEADS |o--o| CONTACTS : "converts to"
+  LEADS |o--o| DEALS : "converts to"
+  PIPELINES ||--o{ STAGES : contains
+  STAGES ||--o{ DEALS : holds
+  DEALS ||--o{ DEAL_STAGE_HISTORY : tracks
+  LEADS ||--o{ ACTIVITIES : has
+  CONTACTS ||--o{ ACTIVITIES : has
+  ACCOUNTS ||--o{ ACTIVITIES : has
+  DEALS ||--o{ ACTIVITIES : has
+  USERS ||--o{ TASKS : "assigned"
+  TASKS ||--o{ NOTIFICATIONS : triggers
+```
+
+- **Ownership:** accounts, contacts, leads, deals and activities have an `owner_id`, and every
+  query goes through `scoped_select()`, which applies organization, soft-delete and role scope.
+  Reps can only own records themselves. Managers can assign within their team, and Admins can
+  assign to anyone. Only Admins and Managers can delete, and deletes are soft.
+- **Activities** use real foreign keys to each parent plus `CHECK num_nonnulls(...) >= 1`, not a
+  polymorphic `entity_type`/`entity_id`. A record's **timeline** shows every activity on it,
+  whoever logged it: visibility follows the record.
+- **Lead conversion** creates the contact, optionally an account and a deal, moves the lead's
+  activities to the contact, and closes the lead in **one transaction**. If any step fails,
+  nothing is kept.
+- **Deals** change stage only through `move-stage`, which always writes `deal_stage_history`
+  (the source for conversion rates and forecasting). Won/lost stages set `status` and
+  `closed_at`, and a lost stage requires `lost_reason`. Database CHECK constraints keep
+  `status` and `closed_at` consistent.
+- **Pipeline board** totals and weighted value (amount × stage win probability) cover every
+  deal the caller can see. Each column lists the 50 most recently updated deals.
+- **Contacts** have one live email per organization (partial unique index on `lower(email)`).
+  The check is org-wide, so a rep gets a conflict even for a contact they can't see.
+
+## Background jobs
+
+A Celery worker and a single beat scheduler share the backend image and use Redis as broker.
+Jobs open their own short-lived async engine and call a service function, so the logic is
+tested directly (`dispatch_due_reminders`). Reminders use `SELECT … FOR UPDATE SKIP LOCKED`,
+so several workers never send the same reminder twice. Notifications are in-app for now.
+Email delivery is a later step.
+
 ## Tokens
 
 | Token | Lifetime | Storage | Notes |

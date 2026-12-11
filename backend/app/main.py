@@ -12,8 +12,16 @@ from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging, request_id_var
 from app.modules import health
+from app.modules.accounts.router import router as accounts_router
+from app.modules.activities.router import router as activities_router
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
+from app.modules.contacts.router import router as contacts_router
+from app.modules.deals.router import pipelines_router
+from app.modules.deals.router import router as deals_router
+from app.modules.leads.router import router as leads_router
+from app.modules.notifications.router import router as notifications_router
+from app.modules.tasks.router import router as tasks_router
 from app.modules.teams.router import router as teams_router
 from app.modules.users.router import router as users_router
 
@@ -66,7 +74,20 @@ def create_app() -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(health.router)
-    for router in (auth_router, users_router, teams_router, audit_router):
+    for router in (
+        auth_router,
+        users_router,
+        teams_router,
+        audit_router,
+        accounts_router,
+        contacts_router,
+        leads_router,
+        pipelines_router,
+        deals_router,
+        activities_router,
+        tasks_router,
+        notifications_router,
+    ):
         app.include_router(router, prefix=settings.api_prefix)
     return app
 

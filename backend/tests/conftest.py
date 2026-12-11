@@ -25,6 +25,7 @@ from app.core.db import get_session  # noqa: E402
 from app.core.permissions import Role  # noqa: E402
 from app.core.security import create_access_token, hash_password  # noqa: E402
 from app.main import app  # noqa: E402
+from app.modules.deals.service import add_default_pipeline  # noqa: E402
 from app.modules.organizations.models import Organization  # noqa: E402
 from app.modules.users.models import User  # noqa: E402
 
@@ -101,6 +102,8 @@ class UserFactory:
         org = Organization(name=name)
         self.session.add(org)
         await self.session.flush()
+        add_default_pipeline(self.session, org.id)
+        await self.session.flush()
         return org
 
     async def user(
@@ -124,6 +127,44 @@ class UserFactory:
         self.session.add(user)
         await self.session.flush()
         return user
+
+
+class Org:
+    """An organization with an admin, a manager whose team has two reps, and a teamless rep."""
+
+    def __init__(
+        self,
+        org: Organization,
+        admin: User,
+        manager: User,
+        rep_a: User,
+        rep_b: User,
+        outsider: User,
+    ) -> None:
+        self.org, self.admin, self.manager = org, admin, manager
+        self.rep_a, self.rep_b, self.outsider = rep_a, rep_b, outsider
+
+
+async def make_org(factory: "UserFactory", session: AsyncSession, name: str = "Acme") -> Org:
+    from app.modules.teams.models import Team
+
+    org = await factory.org(name)
+    admin = await factory.user(org, Role.ADMIN)
+    manager = await factory.user(org, Role.MANAGER)
+    team = Team(organization_id=org.id, name="East", manager_id=manager.id)
+    session.add(team)
+    await session.flush()
+    manager.team_id = team.id
+    rep_a = await factory.user(org, team_id=team.id)
+    rep_b = await factory.user(org, team_id=team.id)
+    outsider = await factory.user(org)
+    await session.flush()
+    return Org(org, admin, manager, rep_a, rep_b, outsider)
+
+
+@pytest.fixture
+async def acme(factory: "UserFactory", session: AsyncSession) -> Org:
+    return await make_org(factory, session)
 
 
 @pytest.fixture
