@@ -3,7 +3,6 @@
 from celery import Celery
 
 import app.models  # noqa: F401  - register every table so cross-module foreign keys resolve
-
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 

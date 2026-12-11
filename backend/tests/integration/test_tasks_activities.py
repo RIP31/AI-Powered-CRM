@@ -198,5 +198,7 @@ def test_worker_process_can_load_every_model() -> None:
         "    for fk in table.foreign_keys:\n"
         "        fk.column  # raises NoReferencedTableError if the target was never imported\n"
     )
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    result = subprocess.run(  # noqa: S603 - fixed code, current interpreter
+        [sys.executable, "-c", code], capture_output=True, text=True, check=False
+    )
     assert result.returncode == 0, result.stderr
