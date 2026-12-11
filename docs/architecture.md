@@ -103,6 +103,22 @@ It stores before/after values as JSONB. Secret-looking fields are always redacte
 - Logs are JSON lines with a per-request `X-Request-ID` (accepted from the client or generated)
   that's echoed back in the response.
 
+## Frontend
+
+- Vite + React 19 + TypeScript (strict) + Tailwind v4. Small in-house UI components rather than
+  a component library, to keep the bundle and the dependency list small.
+- API types are generated from the backend's OpenAPI schema (`npm run gen:api`), and
+  `openapi-fetch` checks every path, parameter and body against them at compile time.
+- Server state lives in TanStack Query; the only client state is the session (zustand).
+- The access token is kept in memory only. On load, and on any 401, the client calls
+  `/auth/refresh` once (single-flight, because refresh tokens rotate and a reused one revokes the
+  family), then retries the request. A failed refresh signs the user out.
+- Same-origin everywhere: Vite (dev) and nginx (Docker) proxy `/api`, so the SameSite=Strict
+  refresh cookie works without CORS.
+- Role checks in the UI only hide controls. The API enforces every permission.
+- Pipeline moves update the board optimistically and roll back on error. Dropping on a lost stage
+  asks for the reason first.
+
 ## Database conventions
 
 UUID primary keys (audit log uses a bigint identity), `timestamptz` everywhere, deterministic

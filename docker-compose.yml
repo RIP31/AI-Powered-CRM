@@ -63,5 +63,14 @@ services:
     healthcheck:
       disable: true
 
+  # Built React app behind nginx; also proxies /api to the backend (one origin, no CORS).
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
 volumes:
   pgdata:
