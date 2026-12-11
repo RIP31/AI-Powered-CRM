@@ -60,7 +60,8 @@ def apply_sort(
     """`sort=-created_at` style ordering, restricted to an allow-list of columns.
 
     Text columns are listed as func.lower(column) so sorting is case-insensitive whatever
-    the database collation is.
+    the database collation is. Empty values always sort last, in either direction, so
+    "highest score" or "highest value" never starts with a page of blanks.
     """
     if not sort:
         return query.order_by(default)
@@ -69,7 +70,8 @@ def apply_sort(
     if key not in allowed:
         raise InvalidSortError(f"Cannot sort by '{key}'. Allowed: {', '.join(sorted(allowed))}")
     column = allowed[key]
-    return query.order_by(column.desc() if descending else column.asc())
+    ordered = column.desc() if descending else column.asc()
+    return query.order_by(ordered.nulls_last())
 
 
 async def paginate(

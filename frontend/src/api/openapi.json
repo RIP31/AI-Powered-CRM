@@ -1,6 +1,29 @@
 {
   "components": {
     "schemas": {
+      "AIStatus": {
+        "properties": {
+          "drafts_per_hour": {
+            "title": "Drafts Per Hour",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "drafts_per_hour"
+        ],
+        "title": "AIStatus",
+        "type": "object"
+      },
       "AcceptInvitationRequest": {
         "properties": {
           "full_name": {
@@ -834,6 +857,21 @@
         "title": "BoardColumn",
         "type": "object"
       },
+      "Body_import_leads_csv_api_v1_imports_leads_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_leads_csv_api_v1_imports_leads_post",
+        "type": "object"
+      },
       "ContactCreate": {
         "properties": {
           "account_id": {
@@ -1448,6 +1486,92 @@
         "title": "DealUpdate",
         "type": "object"
       },
+      "EmailDraftOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "body",
+          "provider",
+          "model"
+        ],
+        "title": "EmailDraftOut",
+        "type": "object"
+      },
+      "EmailDraftRequest": {
+        "properties": {
+          "entity_id": {
+            "format": "uuid",
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "entity_type": {
+            "enum": [
+              "lead",
+              "contact",
+              "deal"
+            ],
+            "title": "Entity Type",
+            "type": "string"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "purpose": {
+            "default": "follow_up",
+            "enum": [
+              "intro",
+              "follow_up",
+              "meeting_request",
+              "proposal",
+              "re_engage"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "tone": {
+            "default": "friendly",
+            "enum": [
+              "friendly",
+              "formal",
+              "concise"
+            ],
+            "title": "Tone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entity_type",
+          "entity_id"
+        ],
+        "title": "EmailDraftRequest",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1459,6 +1583,160 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ImportPreviewRow": {
+        "properties": {
+          "company_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "estimated_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Value"
+          },
+          "first_name": {
+            "title": "First Name",
+            "type": "string"
+          },
+          "last_name": {
+            "title": "Last Name",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/LeadSource"
+          }
+        },
+        "required": [
+          "first_name",
+          "last_name",
+          "email",
+          "company_name",
+          "source",
+          "estimated_value"
+        ],
+        "title": "ImportPreviewRow",
+        "type": "object"
+      },
+      "ImportReportOut": {
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ImportRowError"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "ignored_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ignored Columns",
+            "type": "array"
+          },
+          "lead_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Lead Ids",
+            "type": "array"
+          },
+          "preview": {
+            "items": {
+              "$ref": "#/components/schemas/ImportPreviewRow"
+            },
+            "title": "Preview",
+            "type": "array"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "total_rows": {
+            "title": "Total Rows",
+            "type": "integer"
+          },
+          "valid_rows": {
+            "title": "Valid Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dry_run",
+          "total_rows",
+          "valid_rows",
+          "created",
+          "skipped",
+          "errors",
+          "ignored_columns",
+          "preview",
+          "lead_ids"
+        ],
+        "title": "ImportReportOut",
+        "type": "object"
+      },
+      "ImportRowError": {
+        "properties": {
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "field",
+          "message"
+        ],
+        "title": "ImportRowError",
         "type": "object"
       },
       "InvitationCreate": {
@@ -1986,6 +2264,71 @@
           "priority": {
             "$ref": "#/components/schemas/Priority"
           },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Demo model: estimated chance of converting, 0-100",
+            "title": "Score"
+          },
+          "score_band": {
+            "anyOf": [
+              {
+                "enum": [
+                  "hot",
+                  "warm",
+                  "cold"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Band"
+          },
+          "score_factors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ScoreFactor"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Factors"
+          },
+          "score_model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Model Version"
+          },
+          "scored_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scored At"
+          },
           "source": {
             "$ref": "#/components/schemas/LeadSource"
           },
@@ -2016,6 +2359,10 @@
           "converted_contact_id",
           "converted_account_id",
           "converted_deal_id",
+          "score",
+          "score_factors",
+          "scored_at",
+          "score_model_version",
           "created_at",
           "updated_at"
         ],
@@ -2203,6 +2550,84 @@
           "password"
         ],
         "title": "LoginRequest",
+        "type": "object"
+      },
+      "ModelCard": {
+        "properties": {
+          "algorithm": {
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "bands": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Bands",
+            "type": "object"
+          },
+          "comparison": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "title": "Comparison",
+            "type": "object"
+          },
+          "demo_model": {
+            "title": "Demo Model",
+            "type": "boolean"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "test_metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Test Metrics",
+            "type": "object"
+          },
+          "trained_at": {
+            "title": "Trained At",
+            "type": "string"
+          },
+          "training_rows": {
+            "title": "Training Rows",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "demo_model",
+          "disclaimer",
+          "algorithm",
+          "trained_at",
+          "training_rows",
+          "features",
+          "bands",
+          "comparison",
+          "test_metrics"
+        ],
+        "title": "ModelCard",
         "type": "object"
       },
       "MoveStage": {
@@ -2710,6 +3135,24 @@
         "title": "RegisterRequest",
         "type": "object"
       },
+      "RescoreResult": {
+        "properties": {
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "scored": {
+            "title": "Scored",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scored",
+          "model_version"
+        ],
+        "title": "RescoreResult",
+        "type": "object"
+      },
       "Role": {
         "enum": [
           "admin",
@@ -2718,6 +3161,35 @@
         ],
         "title": "Role",
         "type": "string"
+      },
+      "ScoreFactor": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "impact": {
+            "description": "Points this factor adds to (or takes from) the score",
+            "title": "Impact",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "detail",
+          "impact"
+        ],
+        "title": "ScoreFactor",
+        "type": "object"
       },
       "StageHistoryOut": {
         "properties": {
@@ -4237,6 +4709,80 @@
         ]
       }
     },
+    "/api/v1/ai/email-drafts": {
+      "post": {
+        "description": "Draft (never send) an email for a lead, contact or deal you can see.",
+        "operationId": "create_email_draft_api_v1_ai_email_drafts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailDraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Email Draft",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/status": {
+      "get": {
+        "description": "Which provider drafts emails, so the UI can say \"offline template\" vs a real model.",
+        "operationId": "ai_status_api_v1_ai_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ai Status",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/v1/audit-logs": {
       "get": {
         "operationId": "list_audit_logs_api_v1_audit_logs_get",
@@ -5517,6 +6063,85 @@
         ]
       }
     },
+    "/api/v1/imports/leads": {
+      "post": {
+        "description": "Import leads from a CSV file (max 2 MB, 5,000 rows).\n\nDefaults to a dry run that validates and reports without saving; send dry_run=false to\nimport. Valid rows are created, invalid and duplicate rows are skipped and listed.",
+        "operationId": "import_leads_csv_api_v1_imports_leads_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "dry_run",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Dry Run",
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_leads_csv_api_v1_imports_leads_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Import Leads Csv",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/api/v1/imports/leads/template": {
+      "get": {
+        "description": "A CSV with the expected columns and one example row.",
+        "operationId": "leads_template_api_v1_imports_leads_template_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Leads Template",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
     "/api/v1/leads": {
       "get": {
         "operationId": "list_leads_api_v1_leads_get",
@@ -6325,6 +6950,60 @@
         "summary": "Pipeline Board",
         "tags": [
           "pipelines"
+        ]
+      }
+    },
+    "/api/v1/scoring/model": {
+      "get": {
+        "description": "What the lead-scoring model is, how it was trained and how it scored on held-out data.",
+        "operationId": "model_card_api_v1_scoring_model_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Model Card",
+        "tags": [
+          "scoring"
+        ]
+      }
+    },
+    "/api/v1/scoring/rescore": {
+      "post": {
+        "description": "Re-score every open lead in the organization, e.g. after installing a new model.",
+        "operationId": "rescore_api_v1_scoring_rescore_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescoreResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Rescore",
+        "tags": [
+          "scoring"
         ]
       }
     },

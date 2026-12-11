@@ -31,6 +31,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, ...page(() => import('@/features/dashboard/DashboardPage'), (m) => m.DashboardPage) },
           { path: 'leads', ...page(() => import('@/features/leads/LeadsPage'), (m) => m.LeadsPage) },
+          { path: 'leads/import', ...page(() => import('@/features/imports/LeadImportPage'), (m) => m.LeadImportPage) },
           { path: 'leads/:id', ...page(() => import('@/features/leads/LeadDetailPage'), (m) => m.LeadDetailPage) },
           { path: 'accounts', ...page(() => import('@/features/accounts/AccountsPage'), (m) => m.AccountsPage) },
           { path: 'accounts/:id', ...page(() => import('@/features/accounts/AccountDetailPage'), (m) => m.AccountDetailPage) },

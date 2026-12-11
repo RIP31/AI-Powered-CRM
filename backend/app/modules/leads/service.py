@@ -17,6 +17,7 @@ from app.modules.deals.schemas import DealCreate
 from app.modules.deals.service import build_deal
 from app.modules.leads.models import Lead, LeadSource, LeadStatus
 from app.modules.leads.schemas import LeadConvert, LeadCreate, LeadUpdate
+from app.modules.scoring.service import score_leads
 from app.modules.users.models import User
 from app.shared.crud import (
     apply_sort,
@@ -46,6 +47,7 @@ SORTABLE = {
     "last_name": func.lower(Lead.last_name),
     "company_name": func.lower(Lead.company_name),
     "estimated_value": Lead.estimated_value,
+    "score": Lead.score,
 }
 
 
@@ -91,6 +93,7 @@ async def create_lead(session: AsyncSession, actor: User, data: LeadCreate) -> L
     )
     session.add(lead)
     await session.flush()
+    await score_leads(session, [lead])
     audit.record(
         session,
         organization_id=actor.organization_id,
@@ -122,6 +125,7 @@ async def update_lead(
     before = snapshot(lead, AUDIT_FIELDS)
     for field, value in changes.items():
         setattr(lead, field, value)
+    await score_leads(session, [lead])
     audit.record(
         session,
         organization_id=actor.organization_id,

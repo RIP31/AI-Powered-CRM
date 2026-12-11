@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from 'lucide-react'
+import { Mail, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { ErrorState, Spinner } from '@/components/ui/States'
 import { useAccount } from '@/features/accounts/api'
 import { Timeline } from '@/features/activities/Timeline'
+import { DraftEmailModal } from '@/features/ai/DraftEmailModal'
 import { useUserName } from '@/features/users/api'
 import { fullName } from '@/lib/format'
 import { can } from '@/lib/permissions'
@@ -24,6 +25,7 @@ export function ContactDetailPage() {
   const navigate = useNavigate()
   const role = useAuthStore((s) => s.user?.role)
   const [editing, setEditing] = useState(false)
+  const [drafting, setDrafting] = useState(false)
   const { data: contact, isLoading, error } = useContact(id)
   const account = useAccount(contact?.account_id ?? undefined)
   const remove = useDeleteContact()
@@ -39,6 +41,7 @@ export function ContactDetailPage() {
         subtitle={[contact.job_title, account.data?.name].filter(Boolean).join(' at ') || undefined}
         actions={
           <>
+            <Button variant="secondary" onClick={() => setDrafting(true)}><Mail className="size-4" />Draft email</Button>
             <Button variant="secondary" onClick={() => setEditing(true)}><Pencil className="size-4" />Edit</Button>
             {can.deleteRecords(role) && (
               <Button
@@ -71,6 +74,9 @@ export function ContactDetailPage() {
           <Timeline parent="contacts" parentId={contact.id} />
         </div>
       </div>
+      {drafting && (
+        <DraftEmailModal open onClose={() => setDrafting(false)} entityType="contact" entityId={contact.id} recipientEmail={contact.email} />
+      )}
       <ContactFormModal open={editing} onClose={() => setEditing(false)} contact={contact} />
     </>
   )

@@ -1,0 +1,60 @@
+{
+  "name": "Lead scoring",
+  "version": "demo-20261211-logistic_regression",
+  "demo_model": true,
+  "disclaimer": "Demo model trained on synthetic leads. Scores show how the feature works; they are not predictions about your real customers.",
+  "algorithm": "logistic_regression",
+  "calibration": "sigmoid (Platt), 5-fold",
+  "trained_at": "2026-12-11T16:36:18+00:00",
+  "training_rows": 16000,
+  "test_rows": 4000,
+  "seed": 7,
+  "features": [
+    "source_website",
+    "source_referral",
+    "source_event",
+    "source_cold_call",
+    "source_email_campaign",
+    "source_social",
+    "source_partner",
+    "source_other",
+    "priority",
+    "seniority",
+    "has_email",
+    "free_email",
+    "has_phone",
+    "has_company",
+    "log_value",
+    "value_missing",
+    "activity_count"
+  ],
+  "label": "lead converted (vs not)",
+  "bands": {
+    "hot": 0.5,
+    "warm": 0.25
+  },
+  "comparison": {
+    "logistic_regression": {
+      "cv_roc_auc_mean": 0.7322874298106081,
+      "cv_roc_auc_std": 0.004217419882699559
+    },
+    "random_forest": {
+      "cv_roc_auc_mean": 0.7195884561955158,
+      "cv_roc_auc_std": 0.005282060076602225
+    },
+    "gradient_boosting": {
+      "cv_roc_auc_mean": 0.7235482657411622,
+      "cv_roc_auc_std": 0.004812913778320353
+    }
+  },
+  "test_metrics": {
+    "roc_auc": 0.7367334732679494,
+    "pr_auc": 0.6128333287465028,
+    "brier": 0.18872331567452272,
+    "log_loss": 0.5579507484674777,
+    "oracle_roc_auc": 0.8014788343357921,
+    "base_rate": 0.3445
+  },
+  "sklearn_version": "1.10.0",
+  "python_version": "3.13.18"
+}

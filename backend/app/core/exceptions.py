@@ -42,6 +42,23 @@ class PermissionDeniedError(AppError):
     title = "Permission denied"
 
 
+class PayloadTooLargeError(AppError):
+    status_code = 413
+    title = "Payload too large"
+
+
+class RateLimitedError(AppError):
+    status_code = 429
+    title = "Too many requests"
+
+
+class UpstreamError(AppError):
+    """A service we depend on (e.g. the LLM provider) failed or refused."""
+
+    status_code = 502
+    title = "Upstream service error"
+
+
 def _problem(
     status: int, title: str, detail: str, request: Request, **extra: object
 ) -> JSONResponse:

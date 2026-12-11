@@ -30,6 +30,15 @@ class Settings(BaseSettings):
     # Comma-separated in the environment, e.g. CORS_ORIGINS=http://a.com,http://b.com
     reminder_interval_seconds: float = 60.0
 
+    # AI email assistant. "template" needs no key and no network; it is the default so the app
+    # always works. "anthropic" reads ANTHROPIC_API_KEY; "ollama" talks to a local Ollama server.
+    llm_provider: Literal["template", "anthropic", "ollama"] = "template"
+    llm_model: str | None = None  # provider default when unset
+    anthropic_api_key: SecretStr | None = None
+    ollama_base_url: str = "http://localhost:11434"
+    llm_timeout_seconds: float = 60.0
+    ai_drafts_per_hour: int = 30
+
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 
     @field_validator("cors_origins", mode="before")

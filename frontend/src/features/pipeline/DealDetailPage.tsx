@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from 'lucide-react'
+import { Mail, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -14,6 +14,7 @@ import { ErrorState, Spinner } from '@/components/ui/States'
 import { useAccount } from '@/features/accounts/api'
 import { Timeline } from '@/features/activities/Timeline'
 import { useContact } from '@/features/contacts/api'
+import { DraftEmailModal } from '@/features/ai/DraftEmailModal'
 import { useUserName } from '@/features/users/api'
 import { cn } from '@/lib/cn'
 import { formatDate, formatDateTime, formatMoney, fullName } from '@/lib/format'
@@ -38,6 +39,7 @@ export function DealDetailPage() {
   const move = useMoveStage()
   const userName = useUserName()
   const [editing, setEditing] = useState(false)
+  const [drafting, setDrafting] = useState(false)
   const [losing, setLosing] = useState<string | null>(null)
 
   if (isLoading) return <Spinner />
@@ -64,6 +66,7 @@ export function DealDetailPage() {
         subtitle={`${formatMoney(deal.amount, deal.currency)} · ${pipeline?.name ?? ''} pipeline`}
         actions={
           <>
+            <Button variant="secondary" onClick={() => setDrafting(true)}><Mail className="size-4" />Draft email</Button>
             <Button variant="secondary" onClick={() => setEditing(true)}><Pencil className="size-4" />Edit</Button>
             {can.deleteRecords(role) && (
               <Button
@@ -152,6 +155,9 @@ export function DealDetailPage() {
           <Timeline parent="deals" parentId={deal.id} />
         </div>
       </div>
+      {drafting && (
+        <DraftEmailModal open onClose={() => setDrafting(false)} entityType="deal" entityId={deal.id} recipientEmail={null} />
+      )}
       <DealFormModal open={editing} onClose={() => setEditing(false)} deal={deal} pipeline={pipeline} />
       <LostReasonModal open={!!losing} loading={move.isPending} onCancel={() => setLosing(null)}
         onConfirm={(reason) => losing && moveTo(losing, reason)} />
