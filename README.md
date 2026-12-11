@@ -15,6 +15,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
+- App: http://localhost:8080 (create an organization on the sign-up page)
 - API health: http://localhost:8000/health
 - Interactive API docs: http://localhost:8000/docs
 
@@ -34,7 +35,19 @@ uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
 ```
 
-### Checks
+## Local development (frontend)
+
+Requires Node 22+. With the backend running on :8000:
+
+```bash
+cd frontend
+npm install
+npm run dev               # http://localhost:5173, proxies /api to :8000
+```
+
+See [frontend/README.md](frontend/README.md) for checks and regenerating the API types.
+
+### Backend checks
 
 ```bash
 uv run pytest -q          # creates and migrates an isolated crm_test database
@@ -56,7 +69,12 @@ backend/
   migrations/    Alembic
   tests/         unit/ and integration/
   ml/            offline model training (from step 11)
-frontend/        React + TypeScript (from step 8)
+frontend/
+  src/
+    api/         generated OpenAPI types, typed client with token refresh
+    app/         router, route guards, query client
+    components/  shared UI (buttons, forms, tables, modal) and the app layout
+    features/    one folder per area: api.ts hooks + pages + forms
 docs/            architecture and roadmap
 ```
 

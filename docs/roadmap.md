@@ -9,8 +9,8 @@
 | 5 | Leads and lead conversion | ✅ |
 | 6 | Deals and pipeline | ✅ |
 | 7 | Activities, tasks, Celery worker and reminders | ✅ |
-| 8 | Frontend shell (Vite, React, TS, Tailwind, shadcn/ui, generated API client) | |
-| 9 | CRM screens | |
+| 8 | Frontend shell (Vite, React, TS, Tailwind, generated API client) | ✅ |
+| 9 | CRM screens | ✅ |
 | 10 | Synthetic data generator and CSV import | |
 | 11 | Lead scoring model (labelled "demo model") | |
 | 12 | AI email assistant (LLM provider interface) | |
