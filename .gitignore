@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+
+# ML artifacts (large binaries are versioned separately)
+backend/ml/artifacts/*
+!backend/ml/artifacts/.gitkeep
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
