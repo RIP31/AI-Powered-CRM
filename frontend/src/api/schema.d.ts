@@ -95,6 +95,46 @@ export interface paths {
         patch: operations["update_activity_api_v1_activities__activity_id__patch"];
         trace?: never;
     };
+    "/api/v1/ai/email-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Email Draft
+         * @description Draft (never send) an email for a lead, contact or deal you can see.
+         */
+        post: operations["create_email_draft_api_v1_ai_email_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Status
+         * @description Which provider drafts emails, so the UI can say "offline template" vs a real model.
+         */
+        get: operations["ai_status_api_v1_ai_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-logs": {
         parameters: {
             query?: never;
@@ -365,6 +405,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Leads Csv
+         * @description Import leads from a CSV file (max 2 MB, 5,000 rows).
+         *
+         *     Defaults to a dry run that validates and reports without saving; send dry_run=false to
+         *     import. Valid rows are created, invalid and duplicate rows are skipped and listed.
+         */
+        post: operations["import_leads_csv_api_v1_imports_leads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/leads/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leads Template
+         * @description A CSV with the expected columns and one example row.
+         */
+        get: operations["leads_template_api_v1_imports_leads_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/leads": {
         parameters: {
             query?: never;
@@ -548,6 +631,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scoring/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Model Card
+         * @description What the lead-scoring model is, how it was trained and how it scored on held-out data.
+         */
+        get: operations["model_card_api_v1_scoring_model_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scoring/rescore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rescore
+         * @description Re-score every open lead in the organization, e.g. after installing a new model.
+         */
+        post: operations["rescore_api_v1_scoring_rescore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks": {
         parameters: {
             query?: never;
@@ -716,6 +839,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AIStatus */
+        AIStatus: {
+            /** Drafts Per Hour */
+            drafts_per_hour: number;
+            /** Model */
+            model: string;
+            /** Provider */
+            provider: string;
+        };
         /** AcceptInvitationRequest */
         AcceptInvitationRequest: {
             /** Full Name */
@@ -929,6 +1061,14 @@ export interface components {
             /** Weighted Amount */
             weighted_amount: string;
         };
+        /** Body_import_leads_csv_api_v1_imports_leads_post */
+        Body_import_leads_csv_api_v1_imports_leads_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** ContactCreate */
         ContactCreate: {
             /** Account Id */
@@ -1100,10 +1240,92 @@ export interface components {
             /** Owner Id */
             owner_id?: string | null;
         };
+        /** EmailDraftOut */
+        EmailDraftOut: {
+            /** Body */
+            body: string;
+            /** Model */
+            model: string;
+            /** Provider */
+            provider: string;
+            /** Subject */
+            subject: string;
+        };
+        /** EmailDraftRequest */
+        EmailDraftRequest: {
+            /**
+             * Entity Id
+             * Format: uuid
+             */
+            entity_id: string;
+            /**
+             * Entity Type
+             * @enum {string}
+             */
+            entity_type: "lead" | "contact" | "deal";
+            /** Instructions */
+            instructions?: string | null;
+            /**
+             * Purpose
+             * @default follow_up
+             * @enum {string}
+             */
+            purpose: "intro" | "follow_up" | "meeting_request" | "proposal" | "re_engage";
+            /**
+             * Tone
+             * @default friendly
+             * @enum {string}
+             */
+            tone: "friendly" | "formal" | "concise";
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ImportPreviewRow */
+        ImportPreviewRow: {
+            /** Company Name */
+            company_name: string | null;
+            /** Email */
+            email: string | null;
+            /** Estimated Value */
+            estimated_value: string | null;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            source: components["schemas"]["LeadSource"];
+        };
+        /** ImportReportOut */
+        ImportReportOut: {
+            /** Created */
+            created: number;
+            /** Dry Run */
+            dry_run: boolean;
+            /** Errors */
+            errors: components["schemas"]["ImportRowError"][];
+            /** Ignored Columns */
+            ignored_columns: string[];
+            /** Lead Ids */
+            lead_ids: string[];
+            /** Preview */
+            preview: components["schemas"]["ImportPreviewRow"][];
+            /** Skipped */
+            skipped: number;
+            /** Total Rows */
+            total_rows: number;
+            /** Valid Rows */
+            valid_rows: number;
+        };
+        /** ImportRowError */
+        ImportRowError: {
+            /** Field */
+            field: string | null;
+            /** Message */
+            message: string;
+            /** Row */
+            row: number;
         };
         /** InvitationCreate */
         InvitationCreate: {
@@ -1283,6 +1505,19 @@ export interface components {
             /** Phone */
             phone: string | null;
             priority: components["schemas"]["Priority"];
+            /**
+             * Score
+             * @description Demo model: estimated chance of converting, 0-100
+             */
+            score: number | null;
+            /** Score Band */
+            score_band?: ("hot" | "warm" | "cold") | null;
+            /** Score Factors */
+            score_factors: components["schemas"]["ScoreFactor"][] | null;
+            /** Score Model Version */
+            score_model_version: string | null;
+            /** Scored At */
+            scored_at: string | null;
             source: components["schemas"]["LeadSource"];
             status: components["schemas"]["LeadStatus"];
             /**
@@ -1332,6 +1567,39 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** ModelCard */
+        ModelCard: {
+            /** Algorithm */
+            algorithm: string;
+            /** Bands */
+            bands: {
+                [key: string]: number;
+            };
+            /** Comparison */
+            comparison: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Demo Model */
+            demo_model: boolean;
+            /** Disclaimer */
+            disclaimer: string;
+            /** Features */
+            features: string[];
+            /** Name */
+            name: string;
+            /** Test Metrics */
+            test_metrics: {
+                [key: string]: number;
+            };
+            /** Trained At */
+            trained_at: string;
+            /** Training Rows */
+            training_rows: number;
+            /** Version */
+            version: string;
         };
         /** MoveStage */
         MoveStage: {
@@ -1521,11 +1789,32 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** RescoreResult */
+        RescoreResult: {
+            /** Model Version */
+            model_version: string;
+            /** Scored */
+            scored: number;
+        };
         /**
          * Role
          * @enum {string}
          */
         Role: "admin" | "manager" | "sales_rep";
+        /** ScoreFactor */
+        ScoreFactor: {
+            /** Detail */
+            detail: string;
+            /**
+             * Impact
+             * @description Points this factor adds to (or takes from) the score
+             */
+            impact: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
         /** StageHistoryOut */
         StageHistoryOut: {
             /** Amount */
@@ -2152,6 +2441,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_email_draft_api_v1_ai_email_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ai_status_api_v1_ai_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIStatus"];
                 };
             };
         };
@@ -2838,6 +3180,59 @@ export interface operations {
             };
         };
     };
+    import_leads_csv_api_v1_imports_leads_post: {
+        parameters: {
+            query?: {
+                dry_run?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_leads_csv_api_v1_imports_leads_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leads_template_api_v1_imports_leads_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_leads_api_v1_leads_get: {
         parameters: {
             query?: {
@@ -3272,6 +3667,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    model_card_api_v1_scoring_model_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCard"];
+                };
+            };
+        };
+    };
+    rescore_api_v1_scoring_rescore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RescoreResult"];
                 };
             };
         };

@@ -1,10 +1,12 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 from app.modules.leads.models import LeadSource, LeadStatus
+from app.modules.scoring.bands import band_for
 from app.shared.enums import Priority
 from app.shared.schemas import ORMModel
 
@@ -82,6 +84,13 @@ class LeadConvert(BaseModel):
         return self
 
 
+class ScoreFactor(BaseModel):
+    key: str
+    label: str
+    detail: str
+    impact: int = Field(description="Points this factor adds to (or takes from) the score")
+
+
 class LeadOut(ORMModel):
     id: uuid.UUID
     first_name: str
@@ -100,8 +109,18 @@ class LeadOut(ORMModel):
     converted_contact_id: uuid.UUID | None
     converted_account_id: uuid.UUID | None
     converted_deal_id: uuid.UUID | None
+    score: int | None = Field(description="Demo model: estimated chance of converting, 0-100")
+    score_band: Literal["hot", "warm", "cold"] | None = None
+    score_factors: list[ScoreFactor] | None
+    scored_at: datetime | None
+    score_model_version: str | None
     created_at: datetime
     updated_at: datetime
+
+    @model_validator(mode="after")
+    def _band(self) -> "LeadOut":
+        self.score_band = band_for(self.score)  # type: ignore[assignment]
+        return self
 
 
 class LeadConversionOut(BaseModel):

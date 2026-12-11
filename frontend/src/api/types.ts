@@ -59,3 +59,11 @@ export const LEAD_SOURCES: LeadSource[] = [
 export const PRIORITIES: Priority[] = ['low', 'medium', 'high']
 export const ACTIVITY_TYPES: ActivityType[] = ['call', 'email', 'meeting', 'note']
 export const ROLES: Role[] = ['admin', 'manager', 'sales_rep']
+
+export type ScoreFactor = S['ScoreFactor']
+export type ModelCard = S['ModelCard']
+export type ImportReport = S['ImportReportOut']
+export type EmailDraft = S['EmailDraftOut']
+export type EmailDraftRequest = S['EmailDraftRequest']
+export type AIStatus = S['AIStatus']
+export type ScoreBand = NonNullable<Lead['score_band']>

@@ -14,6 +14,7 @@ from app.modules.audit import service as audit
 from app.modules.contacts.models import Contact
 from app.modules.deals.models import Deal
 from app.modules.leads.models import Lead
+from app.modules.scoring.service import rescore_lead
 from app.modules.users.models import User
 from app.shared.crud import apply_sort, get_scoped, paginate, scoped_select, snapshot
 from app.shared.links import Links, validate_links
@@ -97,6 +98,7 @@ async def create_activity(session: AsyncSession, actor: User, data: ActivityCrea
         entity_id=activity.id,
         after=snapshot(activity, AUDIT_FIELDS),
     )
+    await rescore_lead(session, activity.lead_id)  # activity count is a scoring feature
     await session.commit()
     await session.refresh(activity)
     return activity
@@ -153,4 +155,6 @@ async def delete_activity(session: AsyncSession, actor: User, activity_id: uuid.
         entity_id=activity.id,
         before=snapshot(activity, AUDIT_FIELDS),
     )
+    await session.flush()
+    await rescore_lead(session, activity.lead_id)
     await session.commit()

@@ -68,7 +68,7 @@ backend/
     modules/     one package per feature: router.py, schemas.py, models.py, service.py
   migrations/    Alembic
   tests/         unit/ and integration/
-  ml/            offline model training (from step 11)
+  ml/            offline training: train_lead_scoring.py
 frontend/
   src/
     api/         generated OpenAPI types, typed client with token refresh
@@ -102,6 +102,57 @@ docs/            architecture and roadmap
 | Tasks | CRUD, `POST /tasks/{id}/complete`, filters `overdue`, `due_after`, `due_before` |
 | Notifications | `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all` |
 
-Lists accept `limit`, `offset`, `q` (search) and `sort` (e.g. `-created_at`).
+| Imports | `POST /imports/leads` (CSV, `dry_run=true` by default), `GET /imports/leads/template` |
+| Scoring | `GET /scoring/model` (model card), `POST /scoring/rescore` (admin) |
+| AI | `POST /ai/email-drafts`, `GET /ai/status` |
+
+Lists accept `limit`, `offset`, `q` (search) and `sort` (e.g. `-created_at`, `-score`).
+
+## Demo data
+
+```bash
+docker compose exec -e DEMO_PASSWORD='choose-a-password' backend python -m app.seed
+# or locally: cd backend && DEMO_PASSWORD=... uv run python -m app.seed --leads 1000
+```
+
+This creates a "Northwind Demo" organization with an admin, a manager, three reps, 400 leads,
+about 140 converted deals, activities and tasks, and prints the logins. The data is synthetic and
+deterministic (same `--seed`, same data). Without `DEMO_PASSWORD`, a random password is printed
+once.
+
+## Lead scoring (demo model)
+
+Every open lead gets a 0–100 score, a hot/warm/cold band and the factors behind it. The score
+updates when the lead or its activities change.
+
+- **Training:** `cd backend && uv run python -m ml.train_lead_scoring`. This generates 20,000
+  synthetic leads, compares logistic regression, random forest and gradient boosting with 5-fold
+  cross-validation, calibrates the winner and writes `app/modules/scoring/model/` (a 5 KB model
+  plus `model_card.json`).
+- **Results (held-out test set):** logistic regression won (CV ROC AUC 0.732, compared with 0.720
+  for random forest and 0.724 for gradient boosting). Its test ROC AUC is 0.737, against a ceiling
+  of 0.801 from the true probabilities that generated the data. A linear model wins because the
+  hidden rule behind the synthetic data is itself logistic. On real data, re-run the comparison.
+- **Why "demo model":** the data is synthetic, so the numbers prove the pipeline works, not
+  that it predicts real customers. The UI labels the score that way.
+- **Explanations:** each factor is how far the score moves when that part of the lead is set to
+  a typical lead's value. This is model-agnostic and cheap.
+- **Gradient boosting** is scikit-learn's `HistGradientBoostingClassifier` rather than XGBoost.
+  It's the same family of algorithm without a large native dependency.
+
+## AI email assistant
+
+"Draft email" on a lead, contact or deal writes a draft from the record and its recent
+activity. You edit it, then copy it or log it as an email activity. Nothing is ever sent.
+
+| `LLM_PROVIDER` | Needs | Notes |
+|---|---|---|
+| `template` (default) | nothing | Deterministic offline drafts, so the feature always works |
+| `anthropic` | `ANTHROPIC_API_KEY` | Claude (`claude-opus-5-5` by default) with validated structured output |
+| `ollama` | a running Ollama server | Local model, JSON output constrained to the draft schema |
+
+CRM fields are treated as untrusted. They go inside tagged blocks that the model is told never
+to obey. Drafts are rate-limited per user (`AI_DRAFTS_PER_HOUR`) and audited, recording the
+provider and model but not the content.
 
 More detail: [docs/architecture.md](docs/architecture.md).

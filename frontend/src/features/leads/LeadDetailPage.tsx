@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Pencil, Trash2, UserCheck } from 'lucide-react'
+import { ArrowRightLeft, Mail, Pencil, Trash2, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -13,6 +13,8 @@ import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { ErrorState, Spinner } from '@/components/ui/States'
 import { Timeline } from '@/features/activities/Timeline'
+import { DraftEmailModal } from '@/features/ai/DraftEmailModal'
+import { ScoreCard } from '@/features/scoring/ScoreCard'
 import { useUserName } from '@/features/users/api'
 import { OwnerSelect } from '@/features/users/OwnerSelect'
 import { formatDateTime, formatMoney, fullName, humanize } from '@/lib/format'
@@ -28,7 +30,7 @@ export function LeadDetailPage() {
   const navigate = useNavigate()
   const role = useAuthStore((s) => s.user?.role)
   const { data: lead, isLoading, error } = useLead(id)
-  const [modal, setModal] = useState<'edit' | 'convert' | 'assign' | null>(null)
+  const [modal, setModal] = useState<'edit' | 'convert' | 'assign' | 'email' | null>(null)
   const [assignee, setAssignee] = useState('')
   const assign = useAssignLead()
   const remove = useDeleteLead()
@@ -49,6 +51,7 @@ export function LeadDetailPage() {
               {lead.status !== 'unqualified' && (
                 <Button onClick={() => setModal('convert')}><ArrowRightLeft className="size-4" />Convert</Button>
               )}
+              <Button variant="secondary" onClick={() => setModal('email')}><Mail className="size-4" />Draft email</Button>
               <Button variant="secondary" onClick={() => setModal('edit')}><Pencil className="size-4" />Edit</Button>
               {can.reassign(role) && (
                 <Button variant="secondary" onClick={() => { setAssignee(lead.owner_id); setModal('assign') }}>
@@ -82,6 +85,8 @@ export function LeadDetailPage() {
         </div>
       )}
       <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-6">
+        <ScoreCard lead={lead} />
         <Card className="self-start">
           <CardHeader title="Details" />
           <DetailList items={[
@@ -94,11 +99,15 @@ export function LeadDetailPage() {
             ['Notes', lead.notes],
           ]} />
         </Card>
+        </div>
         <div className="lg:col-span-2">
           <Timeline parent="leads" parentId={lead.id} canLog={!converted} />
         </div>
       </div>
       <LeadFormModal open={modal === 'edit'} onClose={() => setModal(null)} lead={lead} />
+      {modal === 'email' && (
+        <DraftEmailModal open onClose={() => setModal(null)} entityType="lead" entityId={lead.id} recipientEmail={lead.email} />
+      )}
       {modal === 'convert' && <ConvertLeadModal open lead={lead} onClose={() => setModal(null)} />}
       <Modal
         open={modal === 'assign'}

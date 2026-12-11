@@ -6,4 +6,6 @@ export const can = {
   reassign: (role?: Role) => role === 'admin' || role === 'manager',
   manageUsers: (role?: Role) => role === 'admin',
   managePipelines: (role?: Role) => role === 'admin',
+  importData: (role?: Role) => role === 'admin' || role === 'manager',
+  manageScoring: (role?: Role) => role === 'admin',
 }

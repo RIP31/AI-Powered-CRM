@@ -119,6 +119,24 @@ It stores before/after values as JSONB. Secret-looking fields are always redacte
 - Pipeline moves update the board optimistically and roll back on error. Dropping on a lost stage
   asks for the reason first.
 
+## Data, scoring and AI (steps 10–12)
+
+- **Synthetic data** (`app/synthetic/`) is pure and seeded. The same generator feeds the seed
+  command and model training, so the demo data and the model agree.
+- **CSV import** (`app/modules/imports/`): parsing and validation are pure functions over the
+  file. The service then checks for duplicates (against live leads and within the file) and
+  checks owners against the caller's scope. Bad rows are reported, not fatal. The default is a
+  dry run, and a real run writes one audit entry for the whole batch.
+- **Scoring** (`app/modules/scoring/`): `features.py` is shared by training and serving, so they
+  can't drift. The model is a small calibrated scikit-learn pipeline, loaded once per process. If
+  the file is missing, scoring is switched off rather than crashing. Scores are stored on the lead
+  (`score`, `score_factors`, `scored_at`, `score_model_version`) and recomputed in the same
+  transaction as the change that affects them.
+- **AI** (`app/modules/ai/`): a three-method `LLMProvider` protocol with Claude, Ollama and offline
+  template implementations. The service only gathers facts from records the caller can see, which
+  reuses the normal RBAC scoping, so another rep's lead returns 404. It then rate-limits, calls the
+  provider and audits.
+
 ## Database conventions
 
 UUID primary keys (audit log uses a bigint identity), `timestamptz` everywhere, deterministic

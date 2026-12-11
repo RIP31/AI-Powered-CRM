@@ -30,6 +30,9 @@ export function useLogActivity() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (body: S['ActivityCreate']) => unwrap(await api.POST('/api/v1/activities', { body })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['timeline'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['timeline'] })
+      qc.invalidateQueries({ queryKey: ['leads'] }) // activity count feeds the lead score
+    },
   })
 }
