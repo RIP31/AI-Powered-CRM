@@ -45,3 +45,13 @@ class OrganizationScopedMixin:
         return mapped_column(
             ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
         )
+
+
+class OwnedMixin:
+    """Records that belong to one user. Role scoping (owner_scope) filters on this column."""
+
+    @declared_attr
+    def owner_id(cls) -> Mapped[uuid.UUID]:
+        return mapped_column(
+            ForeignKey("users.id", ondelete="RESTRICT"), index=True, nullable=False
+        )

@@ -3,8 +3,9 @@
 A full-stack CRM with AI features: lead scoring, an LLM email assistant and sales forecasting.
 It's a FastAPI modular monolith on PostgreSQL and Redis, with a React + TypeScript frontend.
 
-> **Status:** steps 1–3 of 14 are done: project skeleton, database foundation, and
-> authentication with roles and an audit log. See [docs/roadmap.md](docs/roadmap.md).
+> **Status:** steps 1–7 of 14 are done: the foundation, authentication and roles, and the core
+> CRM backend (accounts, contacts, leads, deals and pipeline, activities, tasks, reminders).
+> See [docs/roadmap.md](docs/roadmap.md).
 
 ## Quick start (Docker)
 
@@ -17,7 +18,8 @@ docker compose up --build
 - API health: http://localhost:8000/health
 - Interactive API docs: http://localhost:8000/docs
 
-The backend applies database migrations on startup.
+The backend applies database migrations on startup. `worker` runs background jobs and `beat`
+schedules them (task reminders every `REMINDER_INTERVAL_SECONDS`).
 
 ## Local development (backend)
 
@@ -68,5 +70,20 @@ docs/            architecture and roadmap
   login's whole token family.
 - Roles: **Admin** (whole organization), **Manager** (their team), **Sales rep** (own records).
   Scoping is applied in queries, and records outside your scope return 404.
+
+## Core CRM API (all under `/api/v1`)
+
+| Resource | Endpoints |
+|---|---|
+| Accounts | CRUD, `GET /accounts/{id}/timeline` |
+| Contacts | CRUD, `GET /contacts/{id}/timeline` |
+| Leads | CRUD, `POST /leads/{id}/assign`, `POST /leads/{id}/convert`, timeline |
+| Pipelines | `GET/POST /pipelines`, `GET /pipelines/{id}/board` |
+| Deals | CRUD, `POST /deals/{id}/move-stage`, `GET /deals/{id}/stage-history`, timeline |
+| Activities | CRUD (calls, emails, meetings, notes) |
+| Tasks | CRUD, `POST /tasks/{id}/complete`, filters `overdue`, `due_after`, `due_before` |
+| Notifications | `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all` |
+
+Lists accept `limit`, `offset`, `q` (search) and `sort` (e.g. `-created_at`).
 
 More detail: [docs/architecture.md](docs/architecture.md).

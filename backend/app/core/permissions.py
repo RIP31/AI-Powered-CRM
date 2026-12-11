@@ -28,11 +28,21 @@ class Permission(enum.StrEnum):
     TEAMS_READ = "teams:read"
     TEAMS_MANAGE = "teams:manage"
     AUDIT_READ = "audit:read"
+    RECORDS_DELETE = "records:delete"
+    RECORDS_REASSIGN = "records:reassign"
+    PIPELINES_MANAGE = "pipelines:manage"
 
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.ADMIN: frozenset(Permission),
-    Role.MANAGER: frozenset({Permission.USERS_READ, Permission.TEAMS_READ}),
+    Role.MANAGER: frozenset(
+        {
+            Permission.USERS_READ,
+            Permission.TEAMS_READ,
+            Permission.RECORDS_DELETE,
+            Permission.RECORDS_REASSIGN,
+        }
+    ),
     Role.SALES_REP: frozenset({Permission.USERS_READ, Permission.TEAMS_READ}),
 }
 

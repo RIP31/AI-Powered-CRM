@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     refresh_cookie_secure: bool = True
 
     # Comma-separated in the environment, e.g. CORS_ORIGINS=http://a.com,http://b.com
+    reminder_interval_seconds: float = 60.0
+
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 
     @field_validator("cors_origins", mode="before")

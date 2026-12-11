@@ -50,3 +50,40 @@ async def test_upgrade_downgrade_upgrade_round_trip() -> None:
 
     await asyncio.to_thread(command.upgrade, cfg, "head")
     assert await _tables(SCRATCH_URL) == set(Base.metadata.tables)
+
+
+async def test_existing_organizations_get_default_pipeline() -> None:
+    """The core-CRM migration backfills a default pipeline for organizations created earlier."""
+    from sqlalchemy import text
+
+    await recreate_database(SCRATCH_URL)
+    cfg = alembic_config(SCRATCH_URL)
+    await asyncio.to_thread(command.upgrade, cfg, "c094eee076df")  # auth-only schema
+    engine = create_async_engine(SCRATCH_URL)
+    async with engine.begin() as conn:
+        await conn.execute(
+            text("INSERT INTO organizations (id, name) VALUES (gen_random_uuid(), 'Early bird')")
+        )
+    await asyncio.to_thread(command.upgrade, cfg, "head")
+    async with engine.connect() as conn:
+        stages = (
+            (
+                await conn.execute(
+                    text(
+                        "SELECT s.name FROM stages s JOIN pipelines p ON p.id = s.pipeline_id "
+                        "WHERE p.is_default ORDER BY s.position"
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+    await engine.dispose()
+    assert stages == [
+        "Prospecting",
+        "Qualification",
+        "Proposal",
+        "Negotiation",
+        "Closed Won",
+        "Closed Lost",
+    ]

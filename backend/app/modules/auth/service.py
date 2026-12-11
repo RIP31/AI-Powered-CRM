@@ -20,6 +20,7 @@ from app.core.security import (
 from app.modules.audit import service as audit
 from app.modules.auth.models import Invitation, RefreshToken
 from app.modules.auth.schemas import AcceptInvitationRequest, RegisterRequest
+from app.modules.deals.service import add_default_pipeline
 from app.modules.organizations.models import Organization
 from app.modules.users.models import User
 
@@ -71,6 +72,7 @@ async def register(
         role=Role.ADMIN,
     )
     session.add(user)
+    add_default_pipeline(session, org.id)
     await session.flush()
     audit.record(
         session,
