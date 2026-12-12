@@ -1,13 +1,20 @@
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
 from app.core.config import get_settings
-from app.core.deps import SessionDep, require_permission
+from app.core.deps import CurrentUser, SessionDep, require_permission
 from app.core.permissions import Permission
-from app.modules.mail import service
+from app.modules.mail import outreach, service
 from app.modules.mail.models import EmailStatus
-from app.modules.mail.schemas import EmailMessageOut, EmailSettingsOut
+from app.modules.mail.schemas import (
+    EmailMessageOut,
+    EmailSettingsOut,
+    RecipientOut,
+    SendToRecordOut,
+    SendToRecordRequest,
+)
 from app.modules.users.models import User
 from app.shared.schemas import Page, PageParams
 
@@ -68,4 +75,39 @@ async def list_email_messages(
         total=total,
         limit=page.limit,
         offset=page.offset,
+    )
+
+
+@router.get("/recipient", response_model=RecipientOut)
+async def record_recipient(
+    entity_type: outreach.EntityType,
+    entity_id: uuid.UUID,
+    actor: CurrentUser,
+    session: SessionDep,
+) -> RecipientOut:
+    """Who an email about this lead, contact or deal would go to (null if it has no email)."""
+    return RecipientOut(email=await outreach.recipient_for(session, actor, entity_type, entity_id))
+
+
+@router.post("/send", response_model=SendToRecordOut, status_code=status.HTTP_202_ACCEPTED)
+async def send_to_record(
+    data: SendToRecordRequest, actor: CurrentUser, session: SessionDep
+) -> SendToRecordOut:
+    """Email the person behind a lead, contact or deal you can see, and log it as an activity.
+
+    The recipient is the record's own email address; replies go to you (Reply-To).
+    """
+    message, activity_id = await outreach.send_to_record(
+        session,
+        actor,
+        entity_type=data.entity_type,
+        entity_id=data.entity_id,
+        subject=data.subject,
+        body=data.body,
+    )
+    return SendToRecordOut(
+        email_id=message.id,
+        to_address=message.to_address,
+        status=message.status,
+        activity_id=activity_id,
     )

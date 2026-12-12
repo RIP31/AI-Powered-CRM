@@ -106,7 +106,7 @@ export function LeadDetailPage() {
       </div>
       <LeadFormModal open={modal === 'edit'} onClose={() => setModal(null)} lead={lead} />
       {modal === 'email' && (
-        <DraftEmailModal open onClose={() => setModal(null)} entityType="lead" entityId={lead.id} recipientEmail={lead.email} />
+        <DraftEmailModal open onClose={() => setModal(null)} entityType="lead" entityId={lead.id} />
       )}
       {modal === 'convert' && <ConvertLeadModal open lead={lead} onClose={() => setModal(null)} />}
       <Modal

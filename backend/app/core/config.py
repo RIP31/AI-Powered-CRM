@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     access_token_ttl_minutes: int = 15
     refresh_token_ttl_days: int = 14
     invitation_ttl_hours: int = 72
+    password_reset_ttl_minutes: int = 30
     refresh_cookie_name: str = "crm_refresh"
     refresh_cookie_secure: bool = True
 
@@ -53,6 +54,8 @@ class Settings(BaseSettings):
     # Delivery: the worker retries a failed send with backoff, up to this many attempts.
     email_max_attempts: int = 5
     email_poll_interval_seconds: float = 15.0
+    # Per-user cap on emails sent to customers from the app.
+    emails_per_user_per_hour: int = 50
     # Public address of the web app, used for links inside emails (invites, password reset).
     app_base_url: str = "http://localhost:8080"
 
@@ -62,6 +65,8 @@ class Settings(BaseSettings):
     login_attempts_per_ip: int = 50
     login_window_seconds: int = 900
     signups_per_ip_per_hour: int = 10
+    password_resets_per_email_per_hour: int = 3
+    password_resets_per_ip_per_hour: int = 20
 
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 

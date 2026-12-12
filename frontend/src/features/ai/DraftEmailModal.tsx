@@ -1,4 +1,4 @@
-import { Copy, Sparkles } from 'lucide-react'
+import { Copy, Send, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -9,7 +9,7 @@ import { Field, Input, Select, Textarea } from '@/components/ui/Form'
 import { Modal } from '@/components/ui/Modal'
 import { useLogActivity } from '@/features/activities/api'
 
-import { useAIStatus, useDraftEmail } from './api'
+import { useAIStatus, useDraftEmail, useRecipient, useSendEmail } from './api'
 
 type Purpose = NonNullable<EmailDraftRequest['purpose']>
 type Tone = NonNullable<EmailDraftRequest['tone']>
@@ -27,10 +27,9 @@ interface Props {
   onClose: () => void
   entityType: EmailDraftRequest['entity_type']
   entityId: string
-  recipientEmail?: string | null
 }
 
-export function DraftEmailModal({ open, onClose, entityType, entityId, recipientEmail }: Props) {
+export function DraftEmailModal({ open, onClose, entityType, entityId }: Props) {
   const [purpose, setPurpose] = useState<Purpose>('follow_up')
   const [tone, setTone] = useState<Tone>('friendly')
   const [notes, setNotes] = useState('')
@@ -40,6 +39,10 @@ export function DraftEmailModal({ open, onClose, entityType, entityId, recipient
   const status = useAIStatus()
   const draft = useDraftEmail()
   const log = useLogActivity()
+  const send = useSendEmail()
+  // The server decides the recipient (the record's own address), so show what it will use.
+  const recipient = useRecipient(entityType, entityId, open)
+  const to = recipient.data ?? null
   const offline = status.data?.provider === 'template'
 
   const generate = () =>
@@ -54,6 +57,15 @@ export function DraftEmailModal({ open, onClose, entityType, entityId, recipient
     await navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`)
     toast.success('Copied to clipboard')
   }
+  const sendIt = () =>
+    send.mutate(
+      { entity_type: entityType, entity_id: entityId, subject, body },
+      {
+        onSuccess: (r) => { toast.success(`Email on its way to ${r.to_address}`); onClose() },
+        onError: (e) => toast.error(errorMessage(e)),
+      },
+    )
+  const canSend = !!to && !!subject.trim() && !!body.trim()
   const logIt = () =>
     log.mutate(
       { type: 'email', subject, body, [`${entityType}_id`]: entityId },
@@ -73,7 +85,12 @@ export function DraftEmailModal({ open, onClose, entityType, entityId, recipient
           <>
             <Button variant="secondary" onClick={generate} loading={draft.isPending}>Regenerate</Button>
             <Button variant="secondary" onClick={copy}><Copy className="size-4" />Copy</Button>
-            <Button onClick={logIt} loading={log.isPending}>Log as sent email</Button>
+            <Button variant="secondary" onClick={logIt} loading={log.isPending}
+              title="Record that you sent this yourself, e.g. from your own mail app">Log only</Button>
+            <Button onClick={sendIt} loading={send.isPending} disabled={!canSend}
+              title={to ? `Send to ${to}` : 'This record has no email address'}>
+              <Send className="size-4" />Send email
+            </Button>
           </>
         ) : (
           <>
@@ -107,7 +124,11 @@ export function DraftEmailModal({ open, onClose, entityType, entityId, recipient
         </Field>
         {hasDraft && (
           <div className="space-y-3 border-t border-slate-200 pt-4">
-            {recipientEmail && <p className="text-sm text-slate-500">To: {recipientEmail}</p>}
+            <p className="text-sm text-slate-500">
+              {to
+                ? <>To: <span className="font-medium text-slate-700">{to}</span> · replies go to your email</>
+                : recipient.isLoading ? 'Finding the recipient…' : 'This record has no email address, so it can only be copied or logged.'}
+            </p>
             <Field label="Subject">{(id) => <Input id={id} value={subject} onChange={(e) => setSubject(e.target.value)} />}</Field>
             <Field label="Body">{(id) => <Textarea id={id} rows={10} value={body} onChange={(e) => setBody(e.target.value)} />}</Field>
           </div>
@@ -116,7 +137,7 @@ export function DraftEmailModal({ open, onClose, entityType, entityId, recipient
           {offline
             ? 'Offline template mode: no AI provider is configured, so drafts come from a simple template.'
             : `Written by ${status.data?.model ?? 'an AI model'}. Check every fact before you send it.`}{' '}
-          Nothing is sent from here.
+          Nothing is sent until you press Send.
         </p>
       </div>
     </Modal>

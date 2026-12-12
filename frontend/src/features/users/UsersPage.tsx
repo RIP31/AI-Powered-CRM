@@ -32,7 +32,7 @@ function InviteModal({ open, onClose }: { open: boolean; onClose: () => void }) 
     <Modal
       open={open}
       onClose={close}
-      title={created ? 'Invitation created' : 'Invite a teammate'}
+      title={created ? 'Invitation sent' : 'Invite a teammate'}
       footer={created ? <Button onClick={close}>Done</Button> : (
         <>
           <Button variant="secondary" onClick={close}>Cancel</Button>
@@ -44,14 +44,14 @@ function InviteModal({ open, onClose }: { open: boolean; onClose: () => void }) 
               { onSuccess: setCreated, onError: (e) => toast.error(errorMessage(e)) },
             )}
           >
-            Create invitation
+            Send invitation
           </Button>
         </>
       )}
     >
       {created ? (
         <div className="space-y-3 text-sm">
-          <p>Send this link to <strong>{created.email}</strong>. It works once and expires {formatDate(created.expires_at)}.</p>
+          <p>We've emailed an invitation to <strong>{created.email}</strong>. If it doesn't arrive, send them this link. It works once and expires {formatDate(created.expires_at)}.</p>
           <div className="flex gap-2">
             <Input readOnly value={link} aria-label="Invitation link" onFocus={(e) => e.target.select()} />
             <Button variant="secondary" aria-label="Copy link"
@@ -59,7 +59,7 @@ function InviteModal({ open, onClose }: { open: boolean; onClose: () => void }) 
               <Copy className="size-4" />
             </Button>
           </div>
-          <p className="text-xs text-slate-500">This link won't be shown again. Email delivery comes in a later step.</p>
+          <p className="text-xs text-slate-500">This link won't be shown again.</p>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">

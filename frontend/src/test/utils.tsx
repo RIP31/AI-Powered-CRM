@@ -13,6 +13,7 @@ export const testUser = (overrides: Partial<User> = {}): User => ({
   role: 'admin',
   team_id: null,
   is_active: true,
+  email_task_reminders: true,
   last_login_at: null,
   created_at: '2026-01-01T00:00:00Z',
   ...overrides,

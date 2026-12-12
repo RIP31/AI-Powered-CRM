@@ -8,8 +8,11 @@ from app.core.deps import CurrentUser, SessionDep
 from app.modules.auth import service
 from app.modules.auth.schemas import (
     AcceptInvitationRequest,
+    ChangePasswordRequest,
+    ForgotPasswordRequest,
     LoginRequest,
     RegisterRequest,
+    ResetPasswordRequest,
     TokenResponse,
 )
 from app.modules.users.schemas import UserOut
@@ -99,6 +102,46 @@ async def accept_invitation(
 ) -> TokenResponse:
     await _throttle(f"invite:ip:{_client_ip(request)}", settings.signups_per_ip_per_hour, 3600)
     tokens = await service.accept_invitation(session, data, _client_ip(request))
+    return _respond(response, tokens)
+
+
+@router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
+async def forgot_password(
+    data: ForgotPasswordRequest, request: Request, session: SessionDep
+) -> dict[str, str]:
+    """Email a single-use reset link. Same answer whether or not the email has an account."""
+    ip = _client_ip(request)
+    await _throttle(f"reset:ip:{ip}", settings.password_resets_per_ip_per_hour, 3600)
+    await _throttle(
+        f"reset:email:{rate_limit.fingerprint(data.email)}",
+        settings.password_resets_per_email_per_hour,
+        3600,
+    )
+    await service.request_password_reset(session, data.email, ip)
+    return {"detail": "If an account uses this email, a reset link is on its way."}
+
+
+@router.post("/reset-password", status_code=status.HTTP_204_NO_CONTENT)
+async def reset_password(data: ResetPasswordRequest, request: Request, session: SessionDep) -> None:
+    """Set a new password with a reset link. Signs the user out everywhere."""
+    ip = _client_ip(request)
+    await _throttle(f"reset:ip:{ip}", settings.password_resets_per_ip_per_hour, 3600)
+    await service.reset_password(session, data, ip)
+
+
+@router.post("/change-password", response_model=TokenResponse)
+async def change_password(
+    data: ChangePasswordRequest,
+    user: CurrentUser,
+    request: Request,
+    response: Response,
+    session: SessionDep,
+) -> TokenResponse:
+    """Change your own password. Other sessions are signed out; this one gets new tokens."""
+    await _throttle(
+        f"password:user:{user.id}", settings.login_attempts_per_email, settings.login_window_seconds
+    )
+    tokens = await service.change_password(session, user, data, _client_ip(request))
     return _respond(response, tokens)
 
 

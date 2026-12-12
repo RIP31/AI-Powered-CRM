@@ -35,6 +35,9 @@ async def get_current_user(
     user = await session.get(User, user_id)
     if user is None or not user.is_active:
         raise AuthenticationError("User is inactive or no longer exists")
+    changed = user.password_changed_at
+    if changed is not None and int(claims["iat"]) < int(changed.timestamp()):
+        raise AuthenticationError("Your password was changed; please sign in again")
     return user
 
 

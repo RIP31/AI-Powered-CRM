@@ -75,7 +75,7 @@ export function ContactDetailPage() {
         </div>
       </div>
       {drafting && (
-        <DraftEmailModal open onClose={() => setDrafting(false)} entityType="contact" entityId={contact.id} recipientEmail={contact.email} />
+        <DraftEmailModal open onClose={() => setDrafting(false)} entityType="contact" entityId={contact.id} />
       )}
       <ContactFormModal open={editing} onClose={() => setEditing(false)} contact={contact} />
     </>

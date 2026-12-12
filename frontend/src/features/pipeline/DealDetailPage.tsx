@@ -156,7 +156,7 @@ export function DealDetailPage() {
         </div>
       </div>
       {drafting && (
-        <DraftEmailModal open onClose={() => setDrafting(false)} entityType="deal" entityId={deal.id} recipientEmail={null} />
+        <DraftEmailModal open onClose={() => setDrafting(false)} entityType="deal" entityId={deal.id} />
       )}
       <DealFormModal open={editing} onClose={() => setEditing(false)} deal={deal} pipeline={pipeline} />
       <LostReasonModal open={!!losing} loading={move.isPending} onCancel={() => setLosing(null)}

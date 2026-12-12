@@ -3,7 +3,7 @@
 from app.modules.accounts.models import Account
 from app.modules.activities.models import Activity
 from app.modules.audit.models import AuditLog
-from app.modules.auth.models import Invitation, RefreshToken
+from app.modules.auth.models import Invitation, PasswordResetToken, RefreshToken
 from app.modules.contacts.models import Contact
 from app.modules.deals.models import Deal, DealStageHistory, Pipeline, Stage
 from app.modules.leads.models import Lead
@@ -28,6 +28,7 @@ __all__ = [
     "Lead",
     "Notification",
     "Organization",
+    "PasswordResetToken",
     "Pipeline",
     "RefreshToken",
     "Stage",
