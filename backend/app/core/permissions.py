@@ -34,6 +34,7 @@ class Permission(enum.StrEnum):
     DATA_IMPORT = "data:import"
     SCORING_MANAGE = "scoring:manage"
     REPORTS_TEAM = "reports:team"
+    EMAIL_MANAGE = "email:manage"
 
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {

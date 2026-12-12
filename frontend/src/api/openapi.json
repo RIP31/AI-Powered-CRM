@@ -1572,6 +1572,154 @@
         "title": "EmailDraftRequest",
         "type": "object"
       },
+      "EmailMessageOut": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "next_attempt_at": {
+            "format": "date-time",
+            "title": "Next Attempt At",
+            "type": "string"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EmailStatus"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "to_address": {
+            "title": "To Address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "to_address",
+          "subject",
+          "status",
+          "attempts",
+          "last_error",
+          "next_attempt_at",
+          "sent_at",
+          "created_at"
+        ],
+        "title": "EmailMessageOut",
+        "type": "object"
+      },
+      "EmailSettingsOut": {
+        "description": "What the app is configured to do with email. Never includes the SMTP password.",
+        "properties": {
+          "app_base_url": {
+            "title": "App Base Url",
+            "type": "string"
+          },
+          "backend": {
+            "enum": [
+              "console",
+              "smtp"
+            ],
+            "title": "Backend",
+            "type": "string"
+          },
+          "from_address": {
+            "title": "From Address",
+            "type": "string"
+          },
+          "smtp_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Host"
+          },
+          "smtp_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Port"
+          },
+          "smtp_security": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Security"
+          }
+        },
+        "required": [
+          "backend",
+          "from_address",
+          "smtp_host",
+          "smtp_port",
+          "smtp_security",
+          "app_base_url"
+        ],
+        "title": "EmailSettingsOut",
+        "type": "object"
+      },
+      "EmailStatus": {
+        "enum": [
+          "queued",
+          "sent",
+          "failed"
+        ],
+        "title": "EmailStatus",
+        "type": "string"
+      },
       "ForecastBucket": {
         "description": "Open deals grouped by expected close date.\n\npipeline: everything that could close (best case).\nweighted: amount x stage probability, the expected value.\ncommitted: deals in stages at or above the commit threshold.",
         "properties": {
@@ -3107,6 +3255,37 @@
           "offset"
         ],
         "title": "Page[DealOut]",
+        "type": "object"
+      },
+      "Page_EmailMessageOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EmailMessageOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[EmailMessageOut]",
         "type": "object"
       },
       "Page_LeadOut_": {
@@ -5458,6 +5637,7 @@
     },
     "/api/v1/auth/login": {
       "post": {
+        "description": "Rate limited per client IP and per email address, to slow down password guessing.",
         "operationId": "login_api_v1_auth_login_post",
         "requestBody": {
           "content": {
@@ -6597,6 +6777,137 @@
         "summary": "Deal Timeline",
         "tags": [
           "deals"
+        ]
+      }
+    },
+    "/api/v1/email/messages": {
+      "get": {
+        "description": "Recent outgoing emails and their delivery status (bodies are never returned).",
+        "operationId": "list_email_messages_api_v1_email_messages_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EmailStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_EmailMessageOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Email Messages",
+        "tags": [
+          "email"
+        ]
+      }
+    },
+    "/api/v1/email/settings": {
+      "get": {
+        "operationId": "email_settings_api_v1_email_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Email Settings",
+        "tags": [
+          "email"
+        ]
+      }
+    },
+    "/api/v1/email/test": {
+      "post": {
+        "description": "Queue a test email to the caller's own address, to check the mail settings.",
+        "operationId": "send_test_email_api_v1_email_test_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailMessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send Test Email",
+        "tags": [
+          "email"
         ]
       }
     },

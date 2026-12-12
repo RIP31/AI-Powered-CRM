@@ -22,6 +22,7 @@ from app.modules.deals.router import pipelines_router
 from app.modules.deals.router import router as deals_router
 from app.modules.imports.router import router as imports_router
 from app.modules.leads.router import router as leads_router
+from app.modules.mail.router import router as mail_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.reports.router import router as reports_router
 from app.modules.scoring.router import router as scoring_router
@@ -113,6 +114,7 @@ def create_app() -> FastAPI:
         scoring_router,
         ai_router,
         reports_router,
+        mail_router,
     ):
         app.include_router(router, prefix=settings.api_prefix)
     return app

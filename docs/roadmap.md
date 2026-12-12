@@ -16,5 +16,9 @@
 | 12 | AI email assistant (LLM provider interface) | ✅ |
 | 13 | Reports and pipeline-weighted forecast | ✅ |
 | 14 | Hardening and deployment | ✅ |
+| 15 | Email sending foundation (outbox, SMTP, retries, Mailpit) | ✅ |
+| 16 | Password reset and password change | ⏳ |
+| 17 | Email invitations, task reminders and AI drafts | ⏳ |
+| 18 | Live Claude / Ollama check and setup guide | ⏳ |
 
 Later: churn prediction, segmentation (RFM, then K-Means), sentiment analysis, AI sales copilot.

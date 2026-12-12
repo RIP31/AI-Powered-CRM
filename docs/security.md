@@ -54,7 +54,7 @@ the "not yet" list is honest rather than exhaustive.
 ## Not yet (known gaps)
 
 - **No MFA and no email verification.** Sign-up trusts the address it's given. Invitations
-  return a link instead of sending email.
+  still return a link (emailing them is step 17).
 - **No account lockout notifications.** The rate limit slows guessing, but nobody is told
   that it's happening.
 - **No secret rotation tooling.** Rotating `JWT_SECRET` signs everyone out, which is acceptable

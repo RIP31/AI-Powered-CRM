@@ -41,7 +41,7 @@ services:
     # migrations as a separate one-shot service instead.
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --no-server-header"
 
-  # Runs background jobs (reminders now; imports, scoring and email in later steps).
+  # Runs background jobs: task reminders and email delivery.
   worker:
     build: ./backend
     env_file: .env
@@ -62,6 +62,13 @@ services:
     command: celery -A app.workers.celery_app beat --loglevel=INFO --schedule /tmp/celerybeat-schedule
     healthcheck:
       disable: true
+
+  # Local mail catcher: every email the app sends lands here, nothing reaches real inboxes.
+  # Inbox: http://localhost:8025. The app sends to it with SMTP_HOST=mailpit, SMTP_PORT=1025.
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports:
+      - "127.0.0.1:8025:8025"
 
   # Built React app behind nginx; also proxies /api to the backend (one origin, no CORS).
   frontend:

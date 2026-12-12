@@ -28,6 +28,7 @@ def _production(**overrides: object) -> Settings:
         "refresh_cookie_secure": True,
         "cors_origins": [],
         "auth_rate_limit_enabled": True,
+        "app_base_url": "https://crm.example.com",
         "_env_file": None,
         **overrides,
     }
@@ -49,6 +50,10 @@ def test_production_rejects_development_defaults_all_at_once() -> None:
                 cors_origins=["http://localhost:5173", "*"],
                 llm_provider="anthropic",
                 auth_rate_limit_enabled=False,
+                app_base_url="http://localhost:8080",
+                email_backend="smtp",
+                smtp_security="none",
+                smtp_username="mailer",
             )
         )
     )
@@ -59,6 +64,9 @@ def test_production_rejects_development_defaults_all_at_once() -> None:
         "'*'",
         "ANTHROPIC_API_KEY",
         "AUTH_RATE_LIMIT_ENABLED",
+        "APP_BASE_URL",
+        "SMTP_SECURITY=none",
+        "SMTP_PASSWORD",
     ):
         assert expected in message
 

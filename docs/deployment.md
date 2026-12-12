@@ -43,6 +43,8 @@ Edit `.env`:
 | `DOMAIN` | e.g. `crm.example.com` |
 | `ACME_EMAIL` | where Let's Encrypt sends certificate expiry warnings |
 | `WEB_CONCURRENCY` | API worker processes, about 2 per CPU core |
+| `EMAIL_BACKEND`, `SMTP_*`, `EMAIL_FROM` | your provider's SMTP settings (`SMTP_SECURITY=starttls` or `ssl`), see the README |
+| `APP_BASE_URL` | optional; defaults to `https://<DOMAIN>`, used for links in emails |
 | `LLM_PROVIDER`, `ANTHROPIC_API_KEY` | optional, see the README |
 
 The stack forces `ENVIRONMENT=production` and `REFRESH_COOKIE_SECURE=true`. In production
@@ -53,6 +55,8 @@ the API **refuses to start** if any of these hold:
 - a CORS origin is not `https://`
 - `LLM_PROVIDER=anthropic` is set without a key
 - the login rate limits are switched off
+- `APP_BASE_URL` is not `https://`
+- `EMAIL_BACKEND=smtp` with `SMTP_SECURITY=none`, or with a username and no password
 
 It lists every problem in one error, which you can read with
 `docker compose -f docker-compose.prod.yml logs migrate backend`.
