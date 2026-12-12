@@ -1,12 +1,13 @@
 """Check that the configured AI provider really writes email drafts.
 
 Makes one real draft with the provider from your settings (LLM_PROVIDER, LLM_MODEL,
-ANTHROPIC_API_KEY, XAI_API_KEY, OLLAMA_BASE_URL) for a made-up lead, and prints the result and
-how long it took, or what is wrong and how to fix it. Needs no database.
+ANTHROPIC_API_KEY, XAI_API_KEY, GROQ_API_KEY, OLLAMA_BASE_URL) for a made-up lead, and prints
+the result and how long it took, or what is wrong and how to fix it. Needs no database.
 
     uv run python -m app.ai_check                        # whatever .env configures
     uv run python -m app.ai_check --provider ollama --model llama3.2:3b
     uv run python -m app.ai_check --provider grok --model grok-4.3
+    uv run python -m app.ai_check --provider groq --model openai/gpt-oss-20b
     docker compose exec backend python -m app.ai_check   # inside the running stack
 
 Exit code 0 means a valid draft came back; 1 means it did not.
@@ -23,6 +24,7 @@ from dataclasses import dataclass
 os.environ.setdefault("JWT_SECRET", "ai-check-only-not-a-real-secret-0000000000")
 
 import httpx  # noqa: E402
+from pydantic import SecretStr  # noqa: E402
 
 from app.core.config import Settings, get_settings  # noqa: E402
 from app.core.exceptions import UpstreamError  # noqa: E402
@@ -30,6 +32,7 @@ from app.modules.ai.prompts import SYSTEM, build_prompt  # noqa: E402
 from app.modules.ai.providers import (  # noqa: E402
     ANTHROPIC_DEFAULT_MODEL,
     GROK_DEFAULT_MODEL,
+    GROQ_DEFAULT_MODEL,
     OLLAMA_DEFAULT_MODEL,
     DraftRequest,
     EmailDraft,
@@ -73,6 +76,10 @@ def sample_request(sender: str = "Alex Rivera") -> DraftRequest:
     )
 
 
+def _key_starts(key: SecretStr | None, prefix: str) -> bool:
+    return key is not None and key.get_secret_value().strip().startswith(prefix)
+
+
 def _fix_for(settings: Settings, problem: str) -> str:
     if settings.llm_provider == "anthropic":
         if "API key" in problem:
@@ -84,6 +91,11 @@ def _fix_for(settings: Settings, problem: str) -> str:
             )
         return "Check the server's internet access and try again; see docs/ai-setup.md."
     if settings.llm_provider == "grok":
+        if "API key" in problem and _key_starts(settings.xai_api_key, "gsk_"):
+            return (
+                "XAI_API_KEY holds a Groq key (gsk_...). Groq is not Grok: set "
+                "LLM_PROVIDER=groq and GROQ_API_KEY=gsk_... instead."
+            )
         if "API key" in problem:
             return "Check XAI_API_KEY in .env (create a key at console.x.ai under API Keys)."
         if "credits" in problem:
@@ -95,6 +107,33 @@ def _fix_for(settings: Settings, problem: str) -> str:
             )
         return (
             f"Check the server's internet access to {settings.xai_base_url} and try again; "
+            "see docs/ai-setup.md."
+        )
+    if settings.llm_provider == "groq":
+        if "API key" in problem and _key_starts(settings.groq_api_key, "xai-"):
+            return (
+                "GROQ_API_KEY holds an xAI key (xai-...). Grok is not Groq: set "
+                "LLM_PROVIDER=grok and XAI_API_KEY=xai-... instead."
+            )
+        if "API key" in problem:
+            return (
+                "Check GROQ_API_KEY in .env: it starts with gsk_ and comes from "
+                "console.groq.com/keys (not console.x.ai, which is Grok). No quotes or spaces."
+            )
+        if "rate limiting" in problem:
+            return (
+                "Wait a minute and try again. Free Groq keys have low per-minute limits; see "
+                "console.groq.com/settings/limits."
+            )
+        if "no model" in problem or "not allowed" in problem or "retired" in problem:
+            return (
+                "Set LLM_MODEL to a model from console.groq.com/docs/models, or leave it empty "
+                f"for {GROQ_DEFAULT_MODEL}."
+            )
+        if "capacity" in problem:
+            return "Try again in a moment."
+        return (
+            f"Check the server's internet access to {settings.groq_base_url} and try again; "
             "see docs/ai-setup.md."
         )
     if settings.llm_provider == "ollama":
@@ -137,6 +176,12 @@ async def run_check(settings: Settings, provider: LLMProvider | None = None) -> 
                 False, name, settings.llm_model or GROK_DEFAULT_MODEL, 0.0,
                 problem="LLM_PROVIDER=grok but XAI_API_KEY is empty",
                 fix="Add XAI_API_KEY=... to .env, then restart the backend.",
+            )  # fmt: skip
+        if name == "groq" and settings.groq_api_key is None:
+            return CheckResult(
+                False, name, settings.llm_model or GROQ_DEFAULT_MODEL, 0.0,
+                problem="LLM_PROVIDER=groq but GROQ_API_KEY is empty",
+                fix="Add GROQ_API_KEY=gsk_... to .env, then restart the backend.",
             )  # fmt: skip
         if name == "ollama":
             model = settings.llm_model or OLLAMA_DEFAULT_MODEL
@@ -189,7 +234,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--provider", choices=["template", "anthropic", "grok", "ollama"])
+    parser.add_argument("--provider", choices=["template", "anthropic", "grok", "groq", "ollama"])
     parser.add_argument("--model", help="overrides LLM_MODEL")
     args = parser.parse_args()
     if args.provider:

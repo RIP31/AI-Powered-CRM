@@ -24,6 +24,17 @@ ANTHROPIC_DEFAULT_MODEL = "claude-opus-5-5"
 OLLAMA_DEFAULT_MODEL = "llama3.1:8b"
 # xAI's recommended general model (docs.x.ai, December 2026). grok-4.3 is cheaper.
 GROK_DEFAULT_MODEL = "grok-4.7"
+# Groq's flagship production model (console.groq.com/docs/models, December 2026). It supports
+# strict structured output; openai/gpt-oss-20b is faster and cheaper.
+GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b"
+# Groq models that accept `strict: true` JSON schemas. Any other model gets JSON object mode
+# plus an instruction in the prompt, and the app validates the answer either way.
+GROQ_STRICT_SCHEMA_MODELS = {
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+    "meta-models/muse-spark-open",
+}
 # Models that accept the server-side refusal fallback (re-runs a declined request on a
 # fallback model inside the same call).
 _FALLBACK_MODELS = {
@@ -182,24 +193,11 @@ class GrokProvider:
             "store": False,
         }
 
-    async def _post(self, payload: dict[str, object]) -> httpx.Response:
-        headers = {"Authorization": f"Bearer {self._api_key}"}
-        async with httpx.AsyncClient(timeout=self._timeout) as client:
-            for attempt in range(3):
-                response = await client.post(
-                    f"{self._base_url}/responses", json=payload, headers=headers
-                )
-                # Retry rate limits and server errors twice with a short backoff, like the
-                # Anthropic SDK does.
-                retryable = response.status_code == 429 or response.status_code >= 500
-                if not retryable or attempt == 2:
-                    return response
-                await asyncio.sleep(0.5 * 2**attempt)
-        raise AssertionError("unreachable")
-
     async def draft_email(self, request: DraftRequest) -> EmailDraft:
         try:
-            response = await self._post(self._payload(request))
+            response = await _post_with_retries(
+                f"{self._base_url}/responses", self._payload(request), self._api_key, self._timeout
+            )
         except httpx.TimeoutException as exc:
             raise UpstreamError("The AI provider took too long to answer; try again") from exc
         except httpx.HTTPError as exc:
@@ -238,6 +236,137 @@ class GrokProvider:
             raise UpstreamError("The AI provider is rate limiting requests; try again")
         logger.warning("xai error %s: %s", status, detail[:300])
         raise UpstreamError("The AI provider returned an error")
+
+
+async def _post_with_retries(
+    url: str, payload: dict[str, object], api_key: str, timeout_seconds: float
+) -> httpx.Response:
+    """POST with a bearer key. Rate limits and server errors are retried twice with a short
+    backoff, like the Anthropic SDK does; the last answer is returned whatever it is."""
+    headers = {"Authorization": f"Bearer {api_key}"}
+    async with httpx.AsyncClient(timeout=timeout_seconds) as client:
+        for attempt in range(3):
+            response = await client.post(url, json=payload, headers=headers)
+            # 498 is Groq's "flex tier at capacity".
+            retryable = response.status_code in (429, 498) or response.status_code >= 500
+            if not retryable or attempt == 2:
+                return response
+            await asyncio.sleep(0.5 * 2**attempt)
+    raise AssertionError("unreachable")
+
+
+class GroqProvider:
+    """Groq (groq.com, not xAI's Grok) through its OpenAI-compatible Chat Completions API.
+
+    Models that support it get a strict JSON schema; others get JSON object mode.
+    """
+
+    name = "groq"
+
+    def __init__(self, api_key: str, model: str, timeout: float, base_url: str) -> None:
+        self.model = model
+        self._api_key = api_key
+        self._base_url = base_url.rstrip("/")
+        self._timeout = timeout
+
+    @property
+    def strict_schema(self) -> bool:
+        return self.model in GROQ_STRICT_SCHEMA_MODELS
+
+    def _payload(self, request: DraftRequest) -> dict[str, object]:
+        system = request.system
+        response_format: dict[str, object]
+        if self.strict_schema:
+            response_format = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "email_draft",
+                    "strict": True,
+                    "schema": _DRAFT_JSON_SCHEMA,
+                },
+            }
+        else:
+            response_format = {"type": "json_object"}
+            system += (
+                '\n\nReply with only a JSON object of the form {"subject": "...", "body": "..."} '
+                "and nothing else."
+            )
+        payload: dict[str, object] = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": request.prompt},
+            ],
+            "response_format": response_format,
+            "max_completion_tokens": 4000,
+        }
+        if self.model.startswith("openai/gpt-oss"):
+            # A short email needs little thinking, and the reasoning text is never shown.
+            payload["reasoning_effort"] = "low"
+            payload["include_reasoning"] = False
+        return payload
+
+    async def draft_email(self, request: DraftRequest) -> EmailDraft:
+        try:
+            response = await _post_with_retries(
+                f"{self._base_url}/chat/completions",
+                self._payload(request),
+                self._api_key,
+                self._timeout,
+            )
+        except httpx.TimeoutException as exc:
+            raise UpstreamError("The AI provider took too long to answer; try again") from exc
+        except httpx.HTTPError as exc:
+            raise UpstreamError("Could not reach the AI provider") from exc
+        self._raise_for_status(response)
+        try:
+            choice = response.json()["choices"][0]
+            message = choice["message"]
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            raise UpstreamError("The AI returned an unexpected response") from exc
+        if message.get("refusal"):
+            raise UpstreamError("The AI declined to write this email")
+        content = message.get("content")
+        if choice.get("finish_reason") == "length" or not isinstance(content, str):
+            raise UpstreamError("The AI returned an unexpected response")
+        try:
+            return EmailDraft.model_validate(json.loads(content))
+        except (ValueError, ValidationError) as exc:
+            raise UpstreamError("The AI returned an unexpected response") from exc
+
+    def _raise_for_status(self, response: httpx.Response) -> None:
+        status = response.status_code
+        if status < 400:
+            return
+        code = _error_code(response)
+        detail = _error_detail(response)
+        lowered = detail.lower()
+        if status == 401 or code == "invalid_api_key":
+            raise UpstreamError("The AI provider rejected the API key")
+        if status == 403:
+            raise UpstreamError("This API key is not allowed to use this model")
+        if code == "model_decommissioned" or "decommissioned" in lowered:
+            raise UpstreamError(f"Groq retired the model {self.model!r}; pick another in LLM_MODEL")
+        if status == 404 or code == "model_not_found":
+            raise UpstreamError(f"The AI provider has no model called {self.model!r}")
+        if status in (413, 429) or code == "rate_limit_exceeded":
+            raise UpstreamError("The AI provider is rate limiting requests; try again")
+        if status == 498:
+            raise UpstreamError("Groq is at capacity right now; try again")
+        if code == "json_validate_failed":
+            raise UpstreamError("The AI returned an unexpected response")
+        logger.warning("groq error %s: %s", status, detail[:300])
+        raise UpstreamError("The AI provider returned an error")
+
+
+def _error_code(response: httpx.Response) -> str:
+    try:
+        body = response.json()
+    except ValueError:
+        return ""
+    if isinstance(body, dict) and isinstance(body.get("error"), dict):
+        return str(body["error"].get("code") or "")
+    return ""
 
 
 def _error_detail(response: httpx.Response) -> str:
@@ -330,6 +459,15 @@ def build_provider(settings: Settings) -> LLMProvider:
                 settings.llm_model or GROK_DEFAULT_MODEL,
                 settings.llm_timeout_seconds,
                 settings.xai_base_url,
+            )
+        case "groq":
+            if settings.groq_api_key is None:
+                raise RuntimeError("LLM_PROVIDER=groq needs GROQ_API_KEY")
+            return GroqProvider(
+                settings.groq_api_key.get_secret_value(),
+                settings.llm_model or GROQ_DEFAULT_MODEL,
+                settings.llm_timeout_seconds,
+                settings.groq_base_url,
             )
         case "ollama":
             return OllamaProvider(

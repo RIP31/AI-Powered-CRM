@@ -156,6 +156,7 @@ email is logged on the record's timeline, and sends are capped per user
 | `template` (default) | nothing | Deterministic offline drafts, so the feature always works |
 | `anthropic` | `ANTHROPIC_API_KEY` | Claude (`claude-opus-5-5` by default) with validated structured output |
 | `grok` | `XAI_API_KEY` | xAI's Grok (`grok-4.7` by default) via the Responses API with a strict JSON schema |
+| `groq` | `GROQ_API_KEY` | Groq (groq.com; `openai/gpt-oss-120b` by default) via its OpenAI-compatible API with a strict JSON schema |
 | `ollama` | a running Ollama server | Local model, JSON output constrained to the draft schema |
 
 To switch to a real model and check that it works, follow [docs/ai-setup.md](docs/ai-setup.md).

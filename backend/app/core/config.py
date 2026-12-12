@@ -33,12 +33,15 @@ class Settings(BaseSettings):
 
     # AI email assistant. "template" needs no key and no network; it is the default so the app
     # always works. "anthropic" reads ANTHROPIC_API_KEY; "grok" reads XAI_API_KEY (xAI's Grok);
-    # "ollama" talks to a local Ollama server.
-    llm_provider: Literal["template", "anthropic", "grok", "ollama"] = "template"
+    # "groq" reads GROQ_API_KEY (groq.com, a different company); "ollama" talks to a local
+    # Ollama server.
+    llm_provider: Literal["template", "anthropic", "grok", "groq", "ollama"] = "template"
     llm_model: str | None = None  # provider default when unset
     anthropic_api_key: SecretStr | None = None
     xai_api_key: SecretStr | None = None
     xai_base_url: str = "https://api.x.ai/v1"
+    groq_api_key: SecretStr | None = None
+    groq_base_url: str = "https://api.groq.com/openai/v1"
     ollama_base_url: str = "http://localhost:11434"
     llm_timeout_seconds: float = 60.0
     ai_drafts_per_hour: int = 30
@@ -105,6 +108,10 @@ def production_problems(settings: Settings) -> list[str]:
         problems.append("LLM_PROVIDER=grok needs XAI_API_KEY")
     if settings.llm_provider == "grok" and not settings.xai_base_url.startswith("https://"):
         problems.append("XAI_BASE_URL must be an https:// address (it carries the API key)")
+    if settings.llm_provider == "groq" and settings.groq_api_key is None:
+        problems.append("LLM_PROVIDER=groq needs GROQ_API_KEY")
+    if settings.llm_provider == "groq" and not settings.groq_base_url.startswith("https://"):
+        problems.append("GROQ_BASE_URL must be an https:// address (it carries the API key)")
     if not settings.app_base_url.startswith("https://"):
         problems.append("APP_BASE_URL must be an https:// address (links in emails)")
     if settings.email_backend == "smtp" and settings.smtp_security == "none":
