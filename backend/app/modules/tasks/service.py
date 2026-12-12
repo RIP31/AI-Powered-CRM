@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.permissions import owner_scope
 from app.modules.audit import service as audit
+from app.modules.mail import service as mail
+from app.modules.mail import templates
 from app.modules.notifications.service import notify
 from app.modules.tasks.models import Task, TaskStatus
 from app.modules.tasks.schemas import TaskCreate, TaskUpdate
@@ -177,7 +179,8 @@ REMINDER_BATCH_SIZE = 500
 
 
 async def dispatch_due_reminders(session: AsyncSession, now: datetime | None = None) -> int:
-    """Create a notification for every open task whose reminder time has passed. Idempotent.
+    """Notify (and, if they opted in, email) the assignee of every open task whose reminder
+    time has passed. Idempotent.
 
     SKIP LOCKED lets several workers run this at once without sending a reminder twice.
     """
@@ -195,7 +198,26 @@ async def dispatch_due_reminders(session: AsyncSession, now: datetime | None = N
             .with_for_update(skip_locked=True)
         )
     )
+    assignee_ids = {task.assignee_id for task in tasks}
+    assignees = (
+        {u.id: u for u in await session.scalars(select(User).where(User.id.in_(assignee_ids)))}
+        if assignee_ids
+        else {}
+    )
+    emailed = False
     for task in tasks:
+        assignee = assignees.get(task.assignee_id)
+        if assignee is not None and assignee.is_active and assignee.email_task_reminders:
+            subject, body = templates.task_reminder(assignee.full_name, task.title, task.due_at)
+            mail.queue_email(
+                session,
+                organization_id=task.organization_id,
+                to=assignee.email,
+                subject=subject,
+                body=body,
+                kind="task_reminder",
+            )
+            emailed = True
         due = f"Due {task.due_at:%Y-%m-%d %H:%M} UTC" if task.due_at else None
         notify(
             session,
@@ -208,4 +230,6 @@ async def dispatch_due_reminders(session: AsyncSession, now: datetime | None = N
         )
         task.reminder_sent_at = now
     await session.commit()
+    if emailed:
+        mail.request_delivery()
     return len(tasks)

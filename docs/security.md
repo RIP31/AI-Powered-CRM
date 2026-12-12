@@ -12,10 +12,14 @@ the "not yet" list is honest rather than exhaustive.
   travel only in an `httpOnly`, `Secure`, `SameSite=Strict` cookie scoped to `/api/v1/auth`.
   Because of that and the bearer header, there is no CSRF surface to defend.
 - Every request re-reads the user, so deactivation and role changes apply at once.
+- Password reset links are single use, expire after 30 minutes, are stored hashed, and are
+  wiped from the email outbox once sent. Asking for one never reveals whether an account
+  exists. A reset or password change ends every session at once and emails the account owner.
 
 **Brute force**
 - Login is limited per email address (10 per 15 minutes) and per client IP (50 per 15
-  minutes). Sign-up and invitation acceptance are limited per IP. Counters live in Redis,
+  minutes). Sign-up and invitation acceptance are limited per IP. Password reset requests are limited
+  per email (3 per hour) and per IP, and change password per user. Counters live in Redis,
   so they are shared by every API worker. A blocked request gets `429` with `Retry-After`.
 - The limiter **fails open**: if Redis is down, sign-in keeps working and a warning is logged.
   That's a deliberate trade, availability over lockout.
@@ -53,8 +57,7 @@ the "not yet" list is honest rather than exhaustive.
 
 ## Not yet (known gaps)
 
-- **No MFA and no email verification.** Sign-up trusts the address it's given. Invitations
-  return a link instead of sending email.
+- **No MFA and no email verification.** Sign-up trusts the address it's given.
 - **No account lockout notifications.** The rate limit slows guessing, but nobody is told
   that it's happening.
 - **No secret rotation tooling.** Rotating `JWT_SECRET` signs everyone out, which is acceptable

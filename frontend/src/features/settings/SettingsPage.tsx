@@ -11,6 +11,8 @@ import { useUpdateUser } from '@/features/users/api'
 import { formatDate, humanize } from '@/lib/format'
 import { useAuthStore } from '@/stores/auth'
 
+import { ChangePasswordCard, EmailPreferencesCard } from './SecurityCards'
+
 export function SettingsPage() {
   const me = useAuthStore((s) => s.user)
   const update = useUpdateUser()
@@ -39,6 +41,8 @@ export function SettingsPage() {
             <Button type="submit" loading={update.isPending} disabled={!name.trim() || name === me.full_name}>Save</Button>
           </form>
         </Card>
+        <ChangePasswordCard />
+        <EmailPreferencesCard me={me} />
         <Card>
           <CardHeader title="Account" />
           <DetailList items={[

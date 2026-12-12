@@ -77,8 +77,36 @@ erDiagram
 A Celery worker and a single beat scheduler share the backend image and use Redis as broker.
 Jobs open their own short-lived async engine and call a service function, so the logic is
 tested directly (`dispatch_due_reminders`). Reminders use `SELECT … FOR UPDATE SKIP LOCKED`,
-so several workers never send the same reminder twice. Notifications are in-app for now.
-Email delivery is a later step.
+so several workers never send the same reminder twice. Notifications are in-app.
+
+## Email (step 15)
+
+Outgoing email uses a transactional outbox. A service calls `mail.service.queue_email` inside
+its own transaction, which adds an `email_messages` row, and calls `request_delivery()` after
+committing. That wakes the worker through Celery. If Redis is down, beat's
+`deliver-queued-emails` poll still picks the row up. The worker claims one due row at a time
+with `FOR UPDATE SKIP LOCKED`, sends it through an `EmailSender`, and records the result. The
+sender is `console` or `smtp`, using stdlib `smtplib`, and runs only in the worker. Errors are
+classified as permanent (auth refused, 5xx) or transient (connection, 4xx). Transient errors
+get backoff retries up to `EMAIL_MAX_ATTEMPTS`. Rows marked `sensitive` have their body replaced
+once they are sent or have failed, so a reset link never sits in the database after use. The
+API never returns email bodies. Admins have `/email/settings`, `/email/test` and
+`/email/messages`.
+
+## Passwords and email features (steps 16–17)
+
+Password reset tokens live in `password_reset_tokens` (SHA-256 hash, 30-minute expiry, single
+use; a new request invalidates older links). Reset and change both set
+`users.password_changed_at` and revoke every refresh token. `get_current_user` rejects access
+tokens whose `iat` is before `password_changed_at`, so other sessions end immediately, not when
+their 15-minute token expires. Change password then issues fresh tokens for the current session.
+Wrong current password is a 400, not a 401, so the client doesn't treat it as an expired
+session.
+
+Invitations, task reminders (unless `users.email_task_reminders` is off) and outreach all go
+through the outbox. Reset and invitation emails are marked sensitive, because their links grant
+access. `POST /email/send` derives the recipient from the record, queues the email and logs an
+email activity in one transaction, and sets Reply-To to the sender.
 
 ## Tokens
 

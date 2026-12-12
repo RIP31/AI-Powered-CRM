@@ -872,6 +872,28 @@
         "title": "Body_import_leads_csv_api_v1_imports_leads_post",
         "type": "object"
       },
+      "ChangePasswordRequest": {
+        "properties": {
+          "current_password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Current Password",
+            "type": "string"
+          },
+          "new_password": {
+            "maxLength": 128,
+            "minLength": 12,
+            "title": "New Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "title": "ChangePasswordRequest",
+        "type": "object"
+      },
       "ContactCreate": {
         "properties": {
           "account_id": {
@@ -1572,6 +1594,154 @@
         "title": "EmailDraftRequest",
         "type": "object"
       },
+      "EmailMessageOut": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "next_attempt_at": {
+            "format": "date-time",
+            "title": "Next Attempt At",
+            "type": "string"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EmailStatus"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "to_address": {
+            "title": "To Address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "to_address",
+          "subject",
+          "status",
+          "attempts",
+          "last_error",
+          "next_attempt_at",
+          "sent_at",
+          "created_at"
+        ],
+        "title": "EmailMessageOut",
+        "type": "object"
+      },
+      "EmailSettingsOut": {
+        "description": "What the app is configured to do with email. Never includes the SMTP password.",
+        "properties": {
+          "app_base_url": {
+            "title": "App Base Url",
+            "type": "string"
+          },
+          "backend": {
+            "enum": [
+              "console",
+              "smtp"
+            ],
+            "title": "Backend",
+            "type": "string"
+          },
+          "from_address": {
+            "title": "From Address",
+            "type": "string"
+          },
+          "smtp_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Host"
+          },
+          "smtp_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Port"
+          },
+          "smtp_security": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Security"
+          }
+        },
+        "required": [
+          "backend",
+          "from_address",
+          "smtp_host",
+          "smtp_port",
+          "smtp_security",
+          "app_base_url"
+        ],
+        "title": "EmailSettingsOut",
+        "type": "object"
+      },
+      "EmailStatus": {
+        "enum": [
+          "queued",
+          "sent",
+          "failed"
+        ],
+        "title": "EmailStatus",
+        "type": "string"
+      },
       "ForecastBucket": {
         "description": "Open deals grouped by expected close date.\n\npipeline: everything that could close (best case).\nweighted: amount x stage probability, the expected value.\ncommitted: deals in stages at or above the commit threshold.",
         "properties": {
@@ -1669,6 +1839,20 @@
           "total_committed"
         ],
         "title": "ForecastReport",
+        "type": "object"
+      },
+      "ForgotPasswordRequest": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "ForgotPasswordRequest",
         "type": "object"
       },
       "FunnelReport": {
@@ -3109,6 +3293,37 @@
         "title": "Page[DealOut]",
         "type": "object"
       },
+      "Page_EmailMessageOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EmailMessageOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[EmailMessageOut]",
+        "type": "object"
+      },
       "Page_LeadOut_": {
         "properties": {
           "items": {
@@ -3313,6 +3528,26 @@
         "title": "Priority",
         "type": "string"
       },
+      "RecipientOut": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "RecipientOut",
+        "type": "object"
+      },
       "RegisterRequest": {
         "description": "Self-service signup creates a new organization with the caller as its Admin.",
         "properties": {
@@ -3452,6 +3687,28 @@
         "title": "RescoreResult",
         "type": "object"
       },
+      "ResetPasswordRequest": {
+        "properties": {
+          "password": {
+            "maxLength": 128,
+            "minLength": 12,
+            "title": "Password",
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 200,
+            "minLength": 10,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ],
+        "title": "ResetPasswordRequest",
+        "type": "object"
+      },
       "RevenueMonth": {
         "properties": {
           "lost_deals": {
@@ -3537,6 +3794,73 @@
           "impact"
         ],
         "title": "ScoreFactor",
+        "type": "object"
+      },
+      "SendToRecordOut": {
+        "properties": {
+          "activity_id": {
+            "format": "uuid",
+            "title": "Activity Id",
+            "type": "string"
+          },
+          "email_id": {
+            "format": "uuid",
+            "title": "Email Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EmailStatus"
+          },
+          "to_address": {
+            "title": "To Address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email_id",
+          "to_address",
+          "status",
+          "activity_id"
+        ],
+        "title": "SendToRecordOut",
+        "type": "object"
+      },
+      "SendToRecordRequest": {
+        "properties": {
+          "body": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "entity_id": {
+            "format": "uuid",
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "entity_type": {
+            "enum": [
+              "lead",
+              "contact",
+              "deal"
+            ],
+            "title": "Entity Type",
+            "type": "string"
+          },
+          "subject": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entity_type",
+          "entity_id",
+          "subject",
+          "body"
+        ],
+        "title": "SendToRecordRequest",
         "type": "object"
       },
       "SourceReport": {
@@ -4369,6 +4693,10 @@
             "title": "Email",
             "type": "string"
           },
+          "email_task_reminders": {
+            "title": "Email Task Reminders",
+            "type": "boolean"
+          },
           "full_name": {
             "title": "Full Name",
             "type": "string"
@@ -4423,6 +4751,7 @@
           "role",
           "team_id",
           "is_active",
+          "email_task_reminders",
           "last_login_at",
           "created_at"
         ],
@@ -4430,8 +4759,19 @@
         "type": "object"
       },
       "UserUpdate": {
-        "description": "Admins may change any field; other users may only change their own full_name.",
+        "description": "Admins may change any field; other users only their own name and preferences.\n\nemail_task_reminders is personal: only the user themself may change it.",
         "properties": {
+          "email_task_reminders": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Task Reminders"
+          },
           "full_name": {
             "anyOf": [
               {
@@ -5456,8 +5796,102 @@
         ]
       }
     },
+    "/api/v1/auth/change-password": {
+      "post": {
+        "description": "Change your own password. Other sessions are signed out; this one gets new tokens.",
+        "operationId": "change_password_api_v1_auth_change_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change Password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "description": "Email a single-use reset link. Same answer whether or not the email has an account.",
+        "operationId": "forgot_password_api_v1_auth_forgot_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Forgot Password Api V1 Auth Forgot Password Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Forgot Password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
+        "description": "Rate limited per client IP and per email address, to slow down password guessing.",
         "operationId": "login_api_v1_auth_login_post",
         "requestBody": {
           "content": {
@@ -5652,6 +6086,41 @@
           }
         },
         "summary": "Register",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "description": "Set a new password with a reset link. Signs the user out everywhere.",
+        "operationId": "reset_password_api_v1_auth_reset_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Password",
         "tags": [
           "auth"
         ]
@@ -6597,6 +7066,247 @@
         "summary": "Deal Timeline",
         "tags": [
           "deals"
+        ]
+      }
+    },
+    "/api/v1/email/messages": {
+      "get": {
+        "description": "Recent outgoing emails and their delivery status (bodies are never returned).",
+        "operationId": "list_email_messages_api_v1_email_messages_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EmailStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_EmailMessageOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Email Messages",
+        "tags": [
+          "email"
+        ]
+      }
+    },
+    "/api/v1/email/recipient": {
+      "get": {
+        "description": "Who an email about this lead, contact or deal would go to (null if it has no email).",
+        "operationId": "record_recipient_api_v1_email_recipient_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "entity_type",
+            "required": true,
+            "schema": {
+              "enum": [
+                "lead",
+                "contact",
+                "deal"
+              ],
+              "title": "Entity Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipientOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Record Recipient",
+        "tags": [
+          "email"
+        ]
+      }
+    },
+    "/api/v1/email/send": {
+      "post": {
+        "description": "Email the person behind a lead, contact or deal you can see, and log it as an activity.\n\nThe recipient is the record's own email address; replies go to you (Reply-To).",
+        "operationId": "send_to_record_api_v1_email_send_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendToRecordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendToRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send To Record",
+        "tags": [
+          "email"
+        ]
+      }
+    },
+    "/api/v1/email/settings": {
+      "get": {
+        "operationId": "email_settings_api_v1_email_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Email Settings",
+        "tags": [
+          "email"
+        ]
+      }
+    },
+    "/api/v1/email/test": {
+      "post": {
+        "description": "Queue a test email to the caller's own address, to check the mail settings.",
+        "operationId": "send_test_email_api_v1_email_test_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailMessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send Test Email",
+        "tags": [
+          "email"
         ]
       }
     },

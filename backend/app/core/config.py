@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     access_token_ttl_minutes: int = 15
     refresh_token_ttl_days: int = 14
     invitation_ttl_hours: int = 72
+    password_reset_ttl_minutes: int = 30
     refresh_cookie_name: str = "crm_refresh"
     refresh_cookie_secure: bool = True
 
@@ -39,12 +40,33 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 60.0
     ai_drafts_per_hour: int = 30
 
+    # Outgoing email. "console" only logs each email (no settings needed, the default);
+    # "smtp" sends through any SMTP server. Locally docker-compose runs Mailpit, which catches
+    # every email and shows it at http://localhost:8025.
+    email_backend: Literal["console", "smtp"] = "console"
+    email_from: str = "AI-Powered CRM <no-reply@localhost>"
+    smtp_host: str = "localhost"
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_security: Literal["starttls", "ssl", "none"] = "starttls"
+    smtp_timeout_seconds: float = 30.0
+    # Delivery: the worker retries a failed send with backoff, up to this many attempts.
+    email_max_attempts: int = 5
+    email_poll_interval_seconds: float = 15.0
+    # Per-user cap on emails sent to customers from the app.
+    emails_per_user_per_hour: int = 50
+    # Public address of the web app, used for links inside emails (invites, password reset).
+    app_base_url: str = "http://localhost:8080"
+
     # Brute-force protection on the public auth endpoints (Redis, shared by all workers).
     auth_rate_limit_enabled: bool = True
     login_attempts_per_email: int = 10
     login_attempts_per_ip: int = 50
     login_window_seconds: int = 900
     signups_per_ip_per_hour: int = 10
+    password_resets_per_email_per_hour: int = 3
+    password_resets_per_ip_per_hour: int = 20
 
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 
@@ -76,6 +98,12 @@ def production_problems(settings: Settings) -> list[str]:
             problems.append(f"CORS_ORIGINS entry {origin!r} must be an https:// origin")
     if settings.llm_provider == "anthropic" and settings.anthropic_api_key is None:
         problems.append("LLM_PROVIDER=anthropic needs ANTHROPIC_API_KEY")
+    if not settings.app_base_url.startswith("https://"):
+        problems.append("APP_BASE_URL must be an https:// address (links in emails)")
+    if settings.email_backend == "smtp" and settings.smtp_security == "none":
+        problems.append("SMTP_SECURITY=none would send SMTP passwords and emails unencrypted")
+    if settings.email_backend == "smtp" and settings.smtp_username and not settings.smtp_password:
+        problems.append("SMTP_USERNAME is set but SMTP_PASSWORD is empty")
     if not settings.auth_rate_limit_enabled:
         problems.append("AUTH_RATE_LIMIT_ENABLED must stay on in production")
     return problems

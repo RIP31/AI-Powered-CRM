@@ -18,6 +18,12 @@ function route(request: Request): Response {
     return jsonResponse({ subject: 'Next steps', body: 'Hi Ana,\n\nThanks!', provider: 'anthropic', model: 'claude-opus-5-5' })
   }
   if (url.pathname === '/api/v1/activities') return jsonResponse({ id: 'a1' }, 201)
+  if (url.pathname === '/api/v1/email/recipient') {
+    return jsonResponse({ email: url.searchParams.get('entity_id') === 'none' ? null : 'ana@globex.example' })
+  }
+  if (url.pathname === '/api/v1/email/send') {
+    return jsonResponse({ email_id: 'e1', to_address: 'ana@globex.example', status: 'queued', activity_id: 'a2' }, 202)
+  }
   return jsonResponse({ detail: 'not found' }, 404)
 }
 
@@ -54,10 +60,31 @@ describe('DraftEmailModal', () => {
 
     await userEvent.clear(subject)
     await userEvent.type(subject, 'Pilot proposal')
-    await userEvent.click(screen.getByRole('button', { name: 'Log as sent email' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Log only' }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(await bodies('/api/v1/activities')).toEqual([
       { type: 'email', subject: 'Pilot proposal', body: 'Hi Ana,\n\nThanks!', deal_id: 'd1' },
     ])
+  })
+
+  it('sends the edited draft to the record\'s own address', async () => {
+    const onClose = vi.fn()
+    renderWithProviders(<DraftEmailModal open onClose={onClose} entityType="lead" entityId="l1" />)
+    await userEvent.click(screen.getByRole('button', { name: /generate draft/i }))
+    const body = await screen.findByLabelText('Body')
+    expect(await screen.findByText('ana@globex.example')).toBeInTheDocument()
+    await userEvent.type(body, ' See you Tuesday.')
+    await userEvent.click(screen.getByRole('button', { name: /send email/i }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(await bodies('/api/v1/email/send')).toEqual([
+      { entity_type: 'lead', entity_id: 'l1', subject: 'Next steps', body: 'Hi Ana,\n\nThanks! See you Tuesday.' },
+    ])
+  })
+
+  it('cannot send when the record has no email address', async () => {
+    renderWithProviders(<DraftEmailModal open onClose={vi.fn()} entityType="lead" entityId="none" />)
+    await userEvent.click(screen.getByRole('button', { name: /generate draft/i }))
+    expect(await screen.findByText(/has no email address/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /send email/i })).toBeDisabled()
   })
 })

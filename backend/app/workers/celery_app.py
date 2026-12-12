@@ -20,5 +20,9 @@ celery_app.conf.update(
             "task": "app.workers.jobs.send_due_reminders",
             "schedule": settings.reminder_interval_seconds,
         },
+        "deliver-queued-emails": {
+            "task": "app.workers.jobs.deliver_emails",
+            "schedule": settings.email_poll_interval_seconds,
+        },
     },
 )

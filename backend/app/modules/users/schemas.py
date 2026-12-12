@@ -15,14 +15,19 @@ class UserOut(ORMModel):
     role: Role
     team_id: uuid.UUID | None
     is_active: bool
+    email_task_reminders: bool
     last_login_at: datetime | None
     created_at: datetime
 
 
 class UserUpdate(BaseModel):
-    """Admins may change any field; other users may only change their own full_name."""
+    """Admins may change any field; other users only their own name and preferences.
+
+    email_task_reminders is personal: only the user themself may change it.
+    """
 
     full_name: str | None = Field(default=None, min_length=1, max_length=200)
+    email_task_reminders: bool | None = None
     role: Role | None = None
     team_id: uuid.UUID | None = None
     is_active: bool | None = None
@@ -48,5 +53,6 @@ class InvitationOut(ORMModel):
 
 
 class InvitationCreated(InvitationOut):
-    # Returned once, at creation. Until email delivery exists (step 7) the Admin shares it.
+    # Returned once, at creation. The invitee is also emailed the link; the Admin can share
+    # it directly if the email doesn't arrive.
     token: str

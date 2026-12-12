@@ -19,6 +19,15 @@ export const router = createBrowserRouter([
       { path: '/register', ...page(() => import('@/features/auth/RegisterPage'), (m) => m.RegisterPage) },
     ],
   },
+  // Reachable signed in or not: the link comes from an email.
+  {
+    path: '/forgot-password',
+    ...page(() => import('@/features/auth/ForgotPasswordPage'), (m) => m.ForgotPasswordPage),
+  },
+  {
+    path: '/reset-password',
+    ...page(() => import('@/features/auth/ResetPasswordPage'), (m) => m.ResetPasswordPage),
+  },
   {
     path: '/accept-invitation',
     ...page(() => import('@/features/auth/AcceptInvitationPage'), (m) => m.AcceptInvitationPage),

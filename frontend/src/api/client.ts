@@ -7,7 +7,7 @@ import type { paths } from './schema'
 import type { TokenResponse } from './tokens'
 
 const AUTH_PATHS = ['/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/refresh',
-  '/api/v1/auth/accept-invitation']
+  '/api/v1/auth/accept-invitation', '/api/v1/auth/forgot-password', '/api/v1/auth/reset-password']
 
 let refreshInFlight: Promise<string | null> | null = null
 

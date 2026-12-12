@@ -54,6 +54,9 @@ export function LoginPage() {
               aria-invalid={!!formState.errors.password} {...register('password')} />
           )}
         </Field>
+        <p className="text-right text-sm">
+          <Link className="font-medium text-brand-600" to="/forgot-password">Forgot your password?</Link>
+        </p>
         <Button type="submit" className="w-full" loading={login.isPending}>
           Sign in
         </Button>

@@ -1,14 +1,16 @@
-"""Registration, login, refresh-token rotation, logout and invitation acceptance."""
+"""Registration, login, refresh-token rotation, logout, invitations and passwords."""
 
+import logging
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.exceptions import AuthenticationError, ConflictError
+from app.core.exceptions import AppError, AuthenticationError, ConflictError
 from app.core.permissions import Role
 from app.core.security import (
     create_access_token,
@@ -18,11 +20,20 @@ from app.core.security import (
     verify_password,
 )
 from app.modules.audit import service as audit
-from app.modules.auth.models import Invitation, RefreshToken
-from app.modules.auth.schemas import AcceptInvitationRequest, RegisterRequest
+from app.modules.auth.models import Invitation, PasswordResetToken, RefreshToken
+from app.modules.auth.schemas import (
+    AcceptInvitationRequest,
+    ChangePasswordRequest,
+    RegisterRequest,
+    ResetPasswordRequest,
+)
 from app.modules.deals.service import add_default_pipeline
+from app.modules.mail import service as mail
+from app.modules.mail import templates
 from app.modules.organizations.models import Organization
 from app.modules.users.models import User
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -201,4 +212,135 @@ async def accept_invitation(
     )
     tokens = await _issue_tokens(session, user)
     await session.commit()
+    return tokens
+
+
+async def _revoke_all_sessions(session: AsyncSession, user_id: uuid.UUID) -> None:
+    await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(UTC))
+    )
+
+
+def _set_password(session: AsyncSession, user: User, password: str, how: str) -> None:
+    """New hash, end every session, and tell the owner of the address."""
+    now = datetime.now(UTC)
+    user.password_hash = hash_password(password)
+    user.password_changed_at = now
+    subject, body = templates.password_changed(user.full_name, now, how)
+    mail.queue_email(
+        session,
+        organization_id=user.organization_id,
+        to=user.email,
+        subject=subject,
+        body=body,
+        kind="password_changed",
+    )
+
+
+async def request_password_reset(session: AsyncSession, email: str, ip: str | None) -> None:
+    """Email a reset link if the address belongs to an active user. Silent otherwise, so the
+    response never reveals which emails have accounts."""
+    user = await get_user_by_email(session, email)
+    if user is None or not user.is_active:
+        logger.info("password reset requested for unknown or inactive email")
+        return
+    settings = get_settings()
+    now = datetime.now(UTC)
+    # Only the newest link works.
+    await session.execute(
+        update(PasswordResetToken)
+        .where(PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None))
+        .values(used_at=now)
+    )
+    raw = generate_opaque_token()
+    session.add(
+        PasswordResetToken(
+            user_id=user.id,
+            token_hash=hash_token(raw),
+            expires_at=now + timedelta(minutes=settings.password_reset_ttl_minutes),
+        )
+    )
+    url = templates.link(f"/reset-password?token={quote(raw)}")
+    subject, body = templates.password_reset(
+        user.full_name, url, settings.password_reset_ttl_minutes
+    )
+    mail.queue_email(
+        session,
+        organization_id=user.organization_id,
+        to=user.email,
+        subject=subject,
+        body=body,
+        kind="password_reset",
+        sensitive=True,
+    )
+    audit.record(
+        session,
+        organization_id=user.organization_id,
+        actor_id=None,
+        action="auth.password_reset_requested",
+        entity_type="user",
+        entity_id=user.id,
+        ip_address=ip,
+    )
+    await session.commit()
+    mail.request_delivery()
+
+
+async def reset_password(
+    session: AsyncSession, data: ResetPasswordRequest, ip: str | None = None
+) -> None:
+    token = (
+        await session.scalars(
+            select(PasswordResetToken)
+            .where(PasswordResetToken.token_hash == hash_token(data.token))
+            .with_for_update()
+        )
+    ).first()
+    now = datetime.now(UTC)
+    if token is None or token.used_at is not None or token.expires_at <= now:
+        raise AuthenticationError("This reset link is invalid or has expired")
+    user = await session.get(User, token.user_id)
+    if user is None or not user.is_active:
+        raise AuthenticationError("This reset link is invalid or has expired")
+    token.used_at = now
+    _set_password(session, user, data.password, "reset")
+    await _revoke_all_sessions(session, user.id)
+    audit.record(
+        session,
+        organization_id=user.organization_id,
+        actor_id=user.id,
+        action="auth.password_reset",
+        entity_type="user",
+        entity_id=user.id,
+        ip_address=ip,
+    )
+    await session.commit()
+    mail.request_delivery()
+
+
+async def change_password(
+    session: AsyncSession, user: User, data: ChangePasswordRequest, ip: str | None = None
+) -> IssuedTokens:
+    """Change your own password. Every session ends; this one gets fresh tokens."""
+    if not verify_password(data.current_password, user.password_hash):
+        raise AppError("Your current password is incorrect")
+    if data.new_password == data.current_password:
+        raise AppError("Choose a password that is different from your current one")
+    _set_password(session, user, data.new_password, "changed")
+    await _revoke_all_sessions(session, user.id)
+    audit.record(
+        session,
+        organization_id=user.organization_id,
+        actor_id=user.id,
+        action="auth.password_changed",
+        entity_type="user",
+        entity_id=user.id,
+        ip_address=ip,
+    )
+    await session.flush()
+    tokens = await _issue_tokens(session, user)
+    await session.commit()
+    mail.request_delivery()
     return tokens

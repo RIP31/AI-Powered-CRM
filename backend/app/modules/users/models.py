@@ -27,3 +27,12 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, OrganizationScopedMixin, Base):
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    # Personal preference: email me when a task reminder is due (in-app notice either way).
+    email_task_reminders: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=text("true"), nullable=False
+    )
+    # Access tokens issued before this moment are rejected, so a password reset or change
+    # ends every session at once instead of when the 15-minute access tokens expire.
+    password_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=None
+    )

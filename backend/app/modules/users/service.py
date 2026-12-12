@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +14,9 @@ from app.core.security import generate_opaque_token, hash_token
 from app.modules.audit import service as audit
 from app.modules.auth.models import Invitation
 from app.modules.auth.service import get_user_by_email
+from app.modules.mail import service as mail
+from app.modules.mail import templates
+from app.modules.organizations.models import Organization
 from app.modules.teams.models import Team
 from app.modules.users.models import User
 from app.modules.users.schemas import InvitationCreate, UserUpdate
@@ -62,6 +66,7 @@ def _snapshot(user: User) -> dict[str, object]:
         "role": user.role.value,
         "team_id": str(user.team_id) if user.team_id else None,
         "is_active": user.is_active,
+        "email_task_reminders": user.email_task_reminders,
     }
 
 
@@ -70,9 +75,11 @@ async def update_user(
 ) -> User:
     target = await get_user(session, actor, user_id)
     changes = data.model_dump(exclude_unset=True)
+    if "email_task_reminders" in changes and target.id != actor.id:
+        raise PermissionDeniedError("Only the user can change their email preferences")
     if actor.role is not Role.ADMIN:
-        if target.id != actor.id or set(changes) - {"full_name"}:
-            raise PermissionDeniedError("You can only change your own name")
+        if target.id != actor.id or set(changes) - {"full_name", "email_task_reminders"}:
+            raise PermissionDeniedError("You can only change your own name and preferences")
     elif target.id == actor.id and (
         ("role" in changes and changes["role"] is not Role.ADMIN)
         or changes.get("is_active") is False
@@ -126,7 +133,27 @@ async def create_invitation(
         entity_id=invitation.id,
         after={"email": data.email, "role": data.role.value},
     )
+    organization = await session.get(Organization, actor.organization_id)
+    subject, body = templates.invitation(
+        inviter=actor.full_name,
+        organization=organization.name if organization else "your team",
+        role=data.role.value.replace("_", " "),
+        url=templates.link(f"/accept-invitation?token={quote(raw_token)}"),
+        expires_at=invitation.expires_at,
+    )
+    mail.queue_email(
+        session,
+        organization_id=actor.organization_id,
+        to=data.email,
+        subject=subject,
+        body=body,
+        kind="invitation",
+        reply_to=actor.email,
+        sensitive=True,  # the link signs someone into the organization
+        created_by_id=actor.id,
+    )
     await session.commit()
+    mail.request_delivery()
     return invitation, raw_token
 
 

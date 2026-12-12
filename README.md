@@ -18,9 +18,11 @@ docker compose up --build
 - App: http://localhost:8080 (create an organization on the sign-up page)
 - API health: http://localhost:8000/health
 - Interactive API docs: http://localhost:8000/docs
+- Mailpit inbox (every email the app sends locally): http://localhost:8025
 
 The backend applies database migrations on startup. `worker` runs background jobs and `beat`
-schedules them (task reminders every `REMINDER_INTERVAL_SECONDS`).
+schedules them (task reminders every `REMINDER_INTERVAL_SECONDS`, email delivery every
+`EMAIL_POLL_INTERVAL_SECONDS`).
 
 ## Local development (backend)
 
@@ -143,7 +145,11 @@ updates when the lead or its activities change.
 ## AI email assistant
 
 "Draft email" on a lead, contact or deal writes a draft from the record and its recent
-activity. You edit it, then copy it or log it as an email activity. Nothing is ever sent.
+activity. You edit it, then **Send** it, copy it, or log it as an email activity. Send emails
+the record's own address (a deal uses its contact's), never an address typed into the request,
+so the app can't be used to mail arbitrary people. Replies go to the sender (Reply-To), the
+email is logged on the record's timeline, and sends are capped per user
+(`EMAILS_PER_USER_PER_HOUR`).
 
 | `LLM_PROVIDER` | Needs | Notes |
 |---|---|---|
@@ -154,6 +160,40 @@ activity. You edit it, then copy it or log it as an email activity. Nothing is e
 CRM fields are treated as untrusted. They go inside tagged blocks that the model is told never
 to obey. Drafts are rate-limited per user (`AI_DRAFTS_PER_HOUR`) and audited, recording the
 provider and model but not the content.
+
+## Passwords and emails people receive
+
+- **Forgot password** (`/forgot-password`) emails a single-use link that expires after
+  `PASSWORD_RESET_TTL_MINUTES` (30). The answer is the same whether or not the address has an
+  account, requests are rate-limited per email and per IP, and only a hash of the token is
+  stored.
+- **Change password** is in Settings and needs the current password.
+- A reset or change signs the user out everywhere: refresh tokens are revoked and access tokens
+  issued before the change stop working at once. A "your password was changed" email follows.
+- **Invitations** are emailed to the invitee, and the admin still sees a copy-link fallback.
+- **Task reminders** are emailed as well as shown in the app. Each user can turn the emails off
+  in Settings.
+
+## Outgoing email
+
+Emails are written to an outbox table (`email_messages`) in the same transaction as the change
+that causes them, then the worker sends them. A failed send is retried with backoff (1, 5, then
+30 minutes) up to `EMAIL_MAX_ATTEMPTS`. Rejections that won't fix themselves, such as a bad
+password or an unknown mailbox, fail at once. Bodies of sensitive emails, such as password reset
+links, are wiped once delivery finishes.
+
+| `EMAIL_BACKEND` | Needs | Notes |
+|---|---|---|
+| `console` (default without `.env`) | nothing | Logs each email (body hidden in production) |
+| `smtp` | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, optional login | Any provider: Gmail app password, Brevo, Amazon SES, Resend, Mailgun |
+
+`.env.example` points at the **Mailpit** container, so locally every email shows up at
+http://localhost:8025 and nothing reaches a real inbox. Admins can check the setup with
+`POST /api/v1/email/test`, which emails the caller, and see delivery status with
+`GET /api/v1/email/messages`.
+
+For real delivery, use a sending domain with SPF and DKIM records set up at your provider, or
+mail is likely to land in spam.
 
 ## Reports and forecast
 
