@@ -14,7 +14,7 @@ import anthropic
 import httpx
 from pydantic import BaseModel, Field, ValidationError
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.exceptions import UpstreamError
 
 logger = logging.getLogger(__name__)
@@ -120,6 +120,10 @@ class AnthropicProvider:
             )
         except anthropic.AuthenticationError as exc:
             raise UpstreamError("The AI provider rejected the API key") from exc
+        except anthropic.PermissionDeniedError as exc:
+            raise UpstreamError("This API key is not allowed to use this model") from exc
+        except anthropic.NotFoundError as exc:
+            raise UpstreamError(f"The AI provider has no model called {self.model!r}") from exc
         except anthropic.RateLimitError as exc:
             raise UpstreamError("The AI provider is rate limiting requests; try again") from exc
         except anthropic.APIStatusError as exc:
@@ -160,15 +164,19 @@ class OllamaProvider:
                 response.raise_for_status()
             content = response.json()["message"]["content"]
             return EmailDraft.model_validate(json.loads(content))
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 404:
+                raise UpstreamError(
+                    f"Ollama has no model called {self.model!r}; run: ollama pull {self.model}"
+                ) from exc
+            raise UpstreamError(f"Ollama returned HTTP {exc.response.status_code}") from exc
         except httpx.HTTPError as exc:
             raise UpstreamError("Could not reach the local Ollama server") from exc
         except (KeyError, ValueError, ValidationError) as exc:
             raise UpstreamError("The local model returned an unexpected response") from exc
 
 
-@lru_cache(maxsize=1)
-def get_provider() -> LLMProvider:
-    settings = get_settings()
+def build_provider(settings: Settings) -> LLMProvider:
     match settings.llm_provider:
         case "anthropic":
             if settings.anthropic_api_key is None:
@@ -185,3 +193,9 @@ def get_provider() -> LLMProvider:
                 settings.llm_timeout_seconds,
             )
     return TemplateProvider()
+
+
+@lru_cache(maxsize=1)
+def get_provider() -> LLMProvider:
+    """The provider the app uses, built once from the settings."""
+    return build_provider(get_settings())

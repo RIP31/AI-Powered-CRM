@@ -30,6 +30,9 @@ services:
   backend:
     build: ./backend
     env_file: .env
+    # Lets the API reach an Ollama running on your own machine (built in on Docker Desktop).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -45,6 +48,8 @@ services:
   worker:
     build: ./backend
     env_file: .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       backend:
         condition: service_healthy
@@ -70,6 +75,19 @@ services:
     ports:
       - "127.0.0.1:8025:8025"
 
+  # Optional local LLM for AI email drafts. Starts only with the profile:
+  #   docker compose --profile ollama up -d
+  #   docker compose exec ollama ollama pull llama3.2:3b
+  # and in .env: LLM_PROVIDER=ollama, LLM_MODEL=llama3.2:3b, OLLAMA_BASE_URL=http://ollama:11434
+  # See docs/ai-setup.md.
+  ollama:
+    image: ollama/ollama:0.40.22
+    profiles: ["ollama"]
+    volumes:
+      - ollama_models:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+
   # Built React app behind nginx; also proxies /api to the backend (one origin, no CORS).
   frontend:
     build: ./frontend
@@ -81,3 +99,4 @@ services:
 
 volumes:
   pgdata:
+  ollama_models:

@@ -19,6 +19,6 @@
 | 15 | Email sending foundation (outbox, SMTP, retries, Mailpit) | ✅ |
 | 16 | Password reset and password change | ✅ |
 | 17 | Email invitations, task reminders and AI drafts | ✅ |
-| 18 | Live Claude / Ollama check and setup guide | ⏳ |
+| 18 | Live Claude / Ollama check and setup guide | ✅ |
 
 Later: churn prediction, segmentation (RFM, then K-Means), sentiment analysis, AI sales copilot.
