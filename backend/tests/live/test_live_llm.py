@@ -1,9 +1,10 @@
 """Opt-in checks against a real model. Skipped unless LIVE_LLM_TESTS=1.
 
     LIVE_LLM_TESTS=1 LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=... uv run pytest tests/live -v
+    LIVE_LLM_TESTS=1 LLM_PROVIDER=grok XAI_API_KEY=... uv run pytest tests/live -v
     LIVE_LLM_TESTS=1 LLM_PROVIDER=ollama LLM_MODEL=llama3.2:3b uv run pytest tests/live -v
 
-They cost a few cents (Claude) or a few seconds of local compute (Ollama) per run, so CI
+They cost a few cents (Claude, Grok) or a few seconds of local compute (Ollama) per run, so CI
 never runs them.
 """
 
@@ -21,7 +22,7 @@ pytestmark = pytest.mark.skipif(
 
 async def test_configured_provider_writes_a_usable_draft() -> None:
     settings = Settings()  # type: ignore[call-arg]  # from the environment, like the app
-    assert settings.llm_provider != "template", "set LLM_PROVIDER=anthropic or ollama"
+    assert settings.llm_provider != "template", "set LLM_PROVIDER=anthropic, grok or ollama"
     result = await run_check(settings)
     assert result.ok, f"{result.problem} | fix: {result.fix}"
     assert result.draft is not None
