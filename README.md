@@ -157,6 +157,11 @@ email is logged on the record's timeline, and sends are capped per user
 | `anthropic` | `ANTHROPIC_API_KEY` | Claude (`claude-opus-5-5` by default) with validated structured output |
 | `ollama` | a running Ollama server | Local model, JSON output constrained to the draft schema |
 
+To switch to a real model and check that it works, follow [docs/ai-setup.md](docs/ai-setup.md).
+In short: set the provider in `.env`, restart, then run
+`docker compose exec backend python -m app.ai_check`. It makes one real draft and prints OK, or
+what's wrong and how to fix it.
+
 CRM fields are treated as untrusted. They go inside tagged blocks that the model is told never
 to obey. Drafts are rate-limited per user (`AI_DRAFTS_PER_HOUR`) and audited, recording the
 provider and model but not the content.
