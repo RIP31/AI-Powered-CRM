@@ -4,6 +4,7 @@ Everything above this module (prompts, the email service, the API) only knows `L
 Adding a provider means one class here and one branch in `get_provider`.
 """
 
+import asyncio
 import json
 import logging
 from dataclasses import dataclass
@@ -21,6 +22,8 @@ logger = logging.getLogger(__name__)
 
 ANTHROPIC_DEFAULT_MODEL = "claude-opus-5-5"
 OLLAMA_DEFAULT_MODEL = "llama3.1:8b"
+# xAI's recommended general model (docs.x.ai, December 2026). grok-4.3 is cheaper.
+GROK_DEFAULT_MODEL = "grok-4.7"
 # Models that accept the server-side refusal fallback (re-runs a declined request on a
 # fallback model inside the same call).
 _FALLBACK_MODELS = {
@@ -138,6 +141,139 @@ class AnthropicProvider:
         return response.parsed_output
 
 
+# Strict structured output wants every property required and no extras; lengths are checked
+# afterwards by EmailDraft itself.
+_DRAFT_JSON_SCHEMA: dict[str, object] = {
+    "type": "object",
+    "properties": {"subject": {"type": "string"}, "body": {"type": "string"}},
+    "required": ["subject", "body"],
+    "additionalProperties": False,
+}
+
+
+class GrokProvider:
+    """xAI's Grok through its Responses API (POST /v1/responses), with a strict JSON schema."""
+
+    name = "grok"
+
+    def __init__(self, api_key: str, model: str, timeout: float, base_url: str) -> None:
+        self.model = model
+        self._api_key = api_key
+        self._base_url = base_url.rstrip("/")
+        self._timeout = timeout
+
+    def _payload(self, request: DraftRequest) -> dict[str, object]:
+        return {
+            "model": self.model,
+            "input": [
+                {"role": "system", "content": request.system},
+                {"role": "user", "content": request.prompt},
+            ],
+            "text": {
+                "format": {
+                    "type": "json_schema",
+                    "name": "email_draft",
+                    "schema": _DRAFT_JSON_SCHEMA,
+                    "strict": True,
+                }
+            },
+            "max_output_tokens": 4000,
+            # Don't keep CRM data on xAI's side; we never continue a conversation.
+            "store": False,
+        }
+
+    async def _post(self, payload: dict[str, object]) -> httpx.Response:
+        headers = {"Authorization": f"Bearer {self._api_key}"}
+        async with httpx.AsyncClient(timeout=self._timeout) as client:
+            for attempt in range(3):
+                response = await client.post(
+                    f"{self._base_url}/responses", json=payload, headers=headers
+                )
+                # Retry rate limits and server errors twice with a short backoff, like the
+                # Anthropic SDK does.
+                retryable = response.status_code == 429 or response.status_code >= 500
+                if not retryable or attempt == 2:
+                    return response
+                await asyncio.sleep(0.5 * 2**attempt)
+        raise AssertionError("unreachable")
+
+    async def draft_email(self, request: DraftRequest) -> EmailDraft:
+        try:
+            response = await self._post(self._payload(request))
+        except httpx.TimeoutException as exc:
+            raise UpstreamError("The AI provider took too long to answer; try again") from exc
+        except httpx.HTTPError as exc:
+            raise UpstreamError("Could not reach the AI provider") from exc
+        self._raise_for_status(response)
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise UpstreamError("The AI returned an unexpected response") from exc
+        text, refused = _responses_output_text(data)
+        if refused:
+            raise UpstreamError("The AI declined to write this email")
+        if data.get("status") == "incomplete" or text is None:
+            raise UpstreamError("The AI returned an unexpected response")
+        try:
+            return EmailDraft.model_validate(json.loads(text))
+        except (ValueError, ValidationError) as exc:
+            raise UpstreamError("The AI returned an unexpected response") from exc
+
+    def _raise_for_status(self, response: httpx.Response) -> None:
+        status = response.status_code
+        if status < 400:
+            return
+        detail = _error_detail(response)
+        lowered = detail.lower()
+        if "credit" in lowered or "spending limit" in lowered:
+            raise UpstreamError("The xAI account has no credits left or hit its spending limit")
+        # xAI answers a bad key with 400 or 401 ("Incorrect API key provided").
+        if status == 401 or "api key" in lowered:
+            raise UpstreamError("The AI provider rejected the API key")
+        if status == 403:
+            raise UpstreamError("This API key is not allowed to use this model")
+        if status == 404 or ("model" in lowered and "not" in lowered):
+            raise UpstreamError(f"The AI provider has no model called {self.model!r}")
+        if status == 429:
+            raise UpstreamError("The AI provider is rate limiting requests; try again")
+        logger.warning("xai error %s: %s", status, detail[:300])
+        raise UpstreamError("The AI provider returned an error")
+
+
+def _error_detail(response: httpx.Response) -> str:
+    try:
+        body = response.json()
+    except ValueError:
+        return response.text
+    if isinstance(body, dict):
+        error = body.get("error")
+        if isinstance(error, dict):
+            return str(error.get("message", ""))
+        return str(error or body.get("code") or "")
+    return ""
+
+
+def _responses_output_text(data: dict[str, object]) -> tuple[str | None, bool]:
+    """The text of the first message in a Responses API answer, and whether it was a refusal.
+
+    `output` can also hold reasoning items before the message; those are skipped.
+    """
+    output = data.get("output")
+    if not isinstance(output, list):
+        return None, False
+    for item in output:
+        if not isinstance(item, dict) or item.get("type") != "message":
+            continue
+        for part in item.get("content") or []:
+            if not isinstance(part, dict):
+                continue
+            if part.get("type") == "refusal":
+                return None, True
+            if part.get("type") == "output_text" and isinstance(part.get("text"), str):
+                return part["text"], False
+    return None, False
+
+
 class OllamaProvider:
     """A local model through Ollama's chat API, constrained to the draft's JSON schema."""
 
@@ -185,6 +321,15 @@ def build_provider(settings: Settings) -> LLMProvider:
                 settings.anthropic_api_key.get_secret_value(),
                 settings.llm_model or ANTHROPIC_DEFAULT_MODEL,
                 settings.llm_timeout_seconds,
+            )
+        case "grok":
+            if settings.xai_api_key is None:
+                raise RuntimeError("LLM_PROVIDER=grok needs XAI_API_KEY")
+            return GrokProvider(
+                settings.xai_api_key.get_secret_value(),
+                settings.llm_model or GROK_DEFAULT_MODEL,
+                settings.llm_timeout_seconds,
+                settings.xai_base_url,
             )
         case "ollama":
             return OllamaProvider(

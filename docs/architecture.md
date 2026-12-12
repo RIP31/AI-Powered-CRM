@@ -160,7 +160,7 @@ It stores before/after values as JSONB. Secret-looking fields are always redacte
   the file is missing, scoring is switched off rather than crashing. Scores are stored on the lead
   (`score`, `score_factors`, `scored_at`, `score_model_version`) and recomputed in the same
   transaction as the change that affects them.
-- **AI** (`app/modules/ai/`): a three-method `LLMProvider` protocol with Claude, Ollama and offline
+- **AI** (`app/modules/ai/`): a three-method `LLMProvider` protocol with Claude, Grok (xAI), Ollama and offline
   template implementations. The service only gathers facts from records the caller can see, which
   reuses the normal RBAC scoping, so another rep's lead returns 404. It then rate-limits, calls the
   provider and audits.

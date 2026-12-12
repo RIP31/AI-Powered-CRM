@@ -1,11 +1,12 @@
 """Check that the configured AI provider really writes email drafts.
 
 Makes one real draft with the provider from your settings (LLM_PROVIDER, LLM_MODEL,
-ANTHROPIC_API_KEY, OLLAMA_BASE_URL) for a made-up lead, and prints the result and how long it
-took, or what is wrong and how to fix it. Needs no database.
+ANTHROPIC_API_KEY, XAI_API_KEY, OLLAMA_BASE_URL) for a made-up lead, and prints the result and
+how long it took, or what is wrong and how to fix it. Needs no database.
 
     uv run python -m app.ai_check                        # whatever .env configures
     uv run python -m app.ai_check --provider ollama --model llama3.2:3b
+    uv run python -m app.ai_check --provider grok --model grok-4.3
     docker compose exec backend python -m app.ai_check   # inside the running stack
 
 Exit code 0 means a valid draft came back; 1 means it did not.
@@ -28,6 +29,7 @@ from app.core.exceptions import UpstreamError  # noqa: E402
 from app.modules.ai.prompts import SYSTEM, build_prompt  # noqa: E402
 from app.modules.ai.providers import (  # noqa: E402
     ANTHROPIC_DEFAULT_MODEL,
+    GROK_DEFAULT_MODEL,
     OLLAMA_DEFAULT_MODEL,
     DraftRequest,
     EmailDraft,
@@ -81,6 +83,20 @@ def _fix_for(settings: Settings, problem: str) -> str:
                 f"{ANTHROPIC_DEFAULT_MODEL}."
             )
         return "Check the server's internet access and try again; see docs/ai-setup.md."
+    if settings.llm_provider == "grok":
+        if "API key" in problem:
+            return "Check XAI_API_KEY in .env (create a key at console.x.ai under API Keys)."
+        if "credits" in problem:
+            return "Add credits or raise the spending limit at console.x.ai, then try again."
+        if "no model" in problem or "not allowed" in problem:
+            return (
+                "Set LLM_MODEL to a model your key can use (see docs.x.ai models), or leave it "
+                f"empty for {GROK_DEFAULT_MODEL}."
+            )
+        return (
+            f"Check the server's internet access to {settings.xai_base_url} and try again; "
+            "see docs/ai-setup.md."
+        )
     if settings.llm_provider == "ollama":
         if "ollama pull" in problem:
             return problem.split("run: ", 1)[-1] + "  (then run this check again)"
@@ -115,6 +131,12 @@ async def run_check(settings: Settings, provider: LLMProvider | None = None) -> 
                 False, name, settings.llm_model or ANTHROPIC_DEFAULT_MODEL, 0.0,
                 problem="LLM_PROVIDER=anthropic but ANTHROPIC_API_KEY is empty",
                 fix="Add ANTHROPIC_API_KEY=... to .env, then restart the backend.",
+            )  # fmt: skip
+        if name == "grok" and settings.xai_api_key is None:
+            return CheckResult(
+                False, name, settings.llm_model or GROK_DEFAULT_MODEL, 0.0,
+                problem="LLM_PROVIDER=grok but XAI_API_KEY is empty",
+                fix="Add XAI_API_KEY=... to .env, then restart the backend.",
             )  # fmt: skip
         if name == "ollama":
             model = settings.llm_model or OLLAMA_DEFAULT_MODEL
@@ -167,7 +189,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--provider", choices=["template", "anthropic", "ollama"])
+    parser.add_argument("--provider", choices=["template", "anthropic", "grok", "ollama"])
     parser.add_argument("--model", help="overrides LLM_MODEL")
     args = parser.parse_args()
     if args.provider:
