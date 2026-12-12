@@ -1572,6 +1572,200 @@
         "title": "EmailDraftRequest",
         "type": "object"
       },
+      "ForecastBucket": {
+        "description": "Open deals grouped by expected close date.\n\npipeline: everything that could close (best case).\nweighted: amount x stage probability, the expected value.\ncommitted: deals in stages at or above the commit threshold.",
+        "properties": {
+          "committed": {
+            "title": "Committed",
+            "type": "number"
+          },
+          "deals": {
+            "title": "Deals",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "pipeline": {
+            "title": "Pipeline",
+            "type": "number"
+          },
+          "weighted": {
+            "title": "Weighted",
+            "type": "number"
+          },
+          "won": {
+            "title": "Won",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "month",
+          "deals",
+          "pipeline",
+          "weighted",
+          "committed",
+          "won"
+        ],
+        "title": "ForecastBucket",
+        "type": "object"
+      },
+      "ForecastReport": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastBucket"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "commit_threshold": {
+            "title": "Commit Threshold",
+            "type": "number"
+          },
+          "total_committed": {
+            "title": "Total Committed",
+            "type": "number"
+          },
+          "total_pipeline": {
+            "title": "Total Pipeline",
+            "type": "number"
+          },
+          "total_weighted": {
+            "title": "Total Weighted",
+            "type": "number"
+          }
+        },
+        "required": [
+          "as_of",
+          "commit_threshold",
+          "buckets",
+          "total_pipeline",
+          "total_weighted",
+          "total_committed"
+        ],
+        "title": "ForecastReport",
+        "type": "object"
+      },
+      "FunnelReport": {
+        "properties": {
+          "deals": {
+            "title": "Deals",
+            "type": "integer"
+          },
+          "lost": {
+            "title": "Lost",
+            "type": "integer"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "pipeline_id": {
+            "title": "Pipeline Id",
+            "type": "string"
+          },
+          "pipeline_name": {
+            "title": "Pipeline Name",
+            "type": "string"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/FunnelStage"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "period",
+          "pipeline_id",
+          "pipeline_name",
+          "deals",
+          "won",
+          "lost",
+          "stages"
+        ],
+        "title": "FunnelReport",
+        "type": "object"
+      },
+      "FunnelStage": {
+        "properties": {
+          "closed_after_reaching": {
+            "title": "Closed After Reaching",
+            "type": "integer"
+          },
+          "configured_probability": {
+            "title": "Configured Probability",
+            "type": "number"
+          },
+          "historical_win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Historical Win Rate"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "reached": {
+            "title": "Reached",
+            "type": "integer"
+          },
+          "stage_id": {
+            "title": "Stage Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage_id",
+          "name",
+          "position",
+          "configured_probability",
+          "reached",
+          "closed_after_reaching",
+          "historical_win_rate"
+        ],
+        "title": "FunnelStage",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3008,6 +3202,26 @@
         "title": "Page[UserOut]",
         "type": "object"
       },
+      "Period": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Period",
+        "type": "object"
+      },
       "PipelineBoard": {
         "properties": {
           "columns": {
@@ -3135,6 +3349,91 @@
         "title": "RegisterRequest",
         "type": "object"
       },
+      "RepReport": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "reps": {
+            "items": {
+              "$ref": "#/components/schemas/RepRow"
+            },
+            "title": "Reps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "period",
+          "reps"
+        ],
+        "title": "RepReport",
+        "type": "object"
+      },
+      "RepRow": {
+        "properties": {
+          "activities": {
+            "title": "Activities",
+            "type": "integer"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "lost_deals": {
+            "title": "Lost Deals",
+            "type": "integer"
+          },
+          "open_deals": {
+            "title": "Open Deals",
+            "type": "integer"
+          },
+          "open_pipeline": {
+            "title": "Open Pipeline",
+            "type": "number"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          },
+          "weighted_pipeline": {
+            "title": "Weighted Pipeline",
+            "type": "number"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "won_deals": {
+            "title": "Won Deals",
+            "type": "integer"
+          },
+          "won_revenue": {
+            "title": "Won Revenue",
+            "type": "number"
+          }
+        },
+        "required": [
+          "user_id",
+          "full_name",
+          "open_deals",
+          "open_pipeline",
+          "weighted_pipeline",
+          "won_revenue",
+          "won_deals",
+          "lost_deals",
+          "win_rate",
+          "activities"
+        ],
+        "title": "RepRow",
+        "type": "object"
+      },
       "RescoreResult": {
         "properties": {
           "model_version": {
@@ -3151,6 +3450,55 @@
           "model_version"
         ],
         "title": "RescoreResult",
+        "type": "object"
+      },
+      "RevenueMonth": {
+        "properties": {
+          "lost_deals": {
+            "title": "Lost Deals",
+            "type": "integer"
+          },
+          "month": {
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "won_deals": {
+            "title": "Won Deals",
+            "type": "integer"
+          },
+          "won_revenue": {
+            "title": "Won Revenue",
+            "type": "number"
+          }
+        },
+        "required": [
+          "month",
+          "won_revenue",
+          "won_deals",
+          "lost_deals"
+        ],
+        "title": "RevenueMonth",
+        "type": "object"
+      },
+      "RevenueReport": {
+        "properties": {
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/RevenueMonth"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          }
+        },
+        "required": [
+          "period",
+          "months"
+        ],
+        "title": "RevenueReport",
         "type": "object"
       },
       "Role": {
@@ -3189,6 +3537,66 @@
           "impact"
         ],
         "title": "ScoreFactor",
+        "type": "object"
+      },
+      "SourceReport": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRow"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "period",
+          "sources"
+        ],
+        "title": "SourceReport",
+        "type": "object"
+      },
+      "SourceRow": {
+        "properties": {
+          "conversion_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversion Rate"
+          },
+          "converted": {
+            "title": "Converted",
+            "type": "integer"
+          },
+          "leads": {
+            "title": "Leads",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "won_revenue": {
+            "title": "Won Revenue",
+            "type": "number"
+          }
+        },
+        "required": [
+          "source",
+          "leads",
+          "converted",
+          "conversion_rate",
+          "won_revenue"
+        ],
+        "title": "SourceRow",
         "type": "object"
       },
       "StageHistoryOut": {
@@ -3324,6 +3732,135 @@
           "is_lost"
         ],
         "title": "StageOut",
+        "type": "object"
+      },
+      "Summary": {
+        "description": "Headline numbers for a period, with the previous period of the same length.",
+        "properties": {
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Currencies",
+            "type": "array"
+          },
+          "current": {
+            "$ref": "#/components/schemas/SummaryFigures"
+          },
+          "open_deals": {
+            "title": "Open Deals",
+            "type": "integer"
+          },
+          "open_pipeline": {
+            "title": "Open Pipeline",
+            "type": "number"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/SummaryFigures"
+          },
+          "previous_period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "weighted_pipeline": {
+            "title": "Weighted Pipeline",
+            "type": "number"
+          }
+        },
+        "required": [
+          "period",
+          "previous_period",
+          "current",
+          "previous",
+          "open_deals",
+          "open_pipeline",
+          "weighted_pipeline",
+          "currencies"
+        ],
+        "title": "Summary",
+        "type": "object"
+      },
+      "SummaryFigures": {
+        "properties": {
+          "avg_deal_size": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Deal Size"
+          },
+          "avg_sales_cycle_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Sales Cycle Days"
+          },
+          "converted_leads": {
+            "title": "Converted Leads",
+            "type": "integer"
+          },
+          "lead_conversion_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Conversion Rate"
+          },
+          "lost_deals": {
+            "title": "Lost Deals",
+            "type": "integer"
+          },
+          "new_leads": {
+            "title": "New Leads",
+            "type": "integer"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "won_deals": {
+            "title": "Won Deals",
+            "type": "integer"
+          },
+          "won_revenue": {
+            "title": "Won Revenue",
+            "type": "number"
+          }
+        },
+        "required": [
+          "won_revenue",
+          "won_deals",
+          "lost_deals",
+          "win_rate",
+          "avg_deal_size",
+          "avg_sales_cycle_days",
+          "new_leads",
+          "converted_leads",
+          "lead_conversion_rate"
+        ],
+        "title": "SummaryFigures",
         "type": "object"
       },
       "TaskCreate": {
@@ -6950,6 +7487,459 @@
         "summary": "Pipeline Board",
         "tags": [
           "pipelines"
+        ]
+      }
+    },
+    "/api/v1/reports/forecast": {
+      "get": {
+        "description": "Open pipeline by expected close month: best case, weighted and committed.",
+        "operationId": "forecast_api_v1_reports_forecast_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "months",
+            "required": false,
+            "schema": {
+              "default": 6,
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Months",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Forecast",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/funnel": {
+      "get": {
+        "description": "Stage-by-stage reach of deals created in the period, with historical win rates.",
+        "operationId": "funnel_api_v1_reports_funnel_get",
+        "parameters": [
+          {
+            "description": "First day (inclusive). Default: 90 days ago.",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive). Default: 90 days ago.",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Last day (inclusive). Default: today (UTC).",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive). Default: today (UTC).",
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pipeline_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pipeline Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FunnelReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Funnel",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/leads-by-source": {
+      "get": {
+        "description": "Leads created in the period by source, how many converted, and the revenue won.",
+        "operationId": "leads_by_source_api_v1_reports_leads_by_source_get",
+        "parameters": [
+          {
+            "description": "First day (inclusive). Default: 90 days ago.",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive). Default: 90 days ago.",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Last day (inclusive). Default: today (UTC).",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive). Default: today (UTC).",
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Leads By Source",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/rep-performance": {
+      "get": {
+        "description": "Per-person pipeline, results and activity. Managers see their team, admins everyone.",
+        "operationId": "rep_performance_api_v1_reports_rep_performance_get",
+        "parameters": [
+          {
+            "description": "First day (inclusive). Default: 90 days ago.",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive). Default: 90 days ago.",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Last day (inclusive). Default: today (UTC).",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive). Default: today (UTC).",
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Rep Performance",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/revenue": {
+      "get": {
+        "description": "Won revenue and won/lost deal counts per calendar month (UTC).",
+        "operationId": "revenue_api_v1_reports_revenue_get",
+        "parameters": [
+          {
+            "description": "First day (inclusive). Default: 90 days ago.",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive). Default: 90 days ago.",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Last day (inclusive). Default: today (UTC).",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive). Default: today (UTC).",
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevenueReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revenue",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/summary": {
+      "get": {
+        "description": "Headline KPIs for the period and the period before it, plus the open pipeline now.",
+        "operationId": "summary_api_v1_reports_summary_get",
+        "parameters": [
+          {
+            "description": "First day (inclusive). Default: 90 days ago.",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive). Default: 90 days ago.",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Last day (inclusive). Default: today (UTC).",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive). Default: today (UTC).",
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Summary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Summary",
+        "tags": [
+          "reports"
         ]
       }
     },

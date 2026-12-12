@@ -39,6 +39,7 @@ export const router = createBrowserRouter([
           { path: 'contacts/:id', ...page(() => import('@/features/contacts/ContactDetailPage'), (m) => m.ContactDetailPage) },
           { path: 'pipeline', ...page(() => import('@/features/pipeline/PipelinePage'), (m) => m.PipelinePage) },
           { path: 'deals/:id', ...page(() => import('@/features/pipeline/DealDetailPage'), (m) => m.DealDetailPage) },
+          { path: 'reports', ...page(() => import('@/features/reports/ReportsPage'), (m) => m.ReportsPage) },
           { path: 'tasks', ...page(() => import('@/features/tasks/TasksPage'), (m) => m.TasksPage) },
           { path: 'settings', ...page(() => import('@/features/settings/SettingsPage'), (m) => m.SettingsPage) },
           {

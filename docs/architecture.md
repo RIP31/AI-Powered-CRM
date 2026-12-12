@@ -137,6 +137,39 @@ It stores before/after values as JSONB. Secret-looking fields are always redacte
   reuses the normal RBAC scoping, so another rep's lead returns 404. It then rate-limits, calls the
   provider and audits.
 
+## Reports and forecast (step 13)
+
+- **Reports** (`app/modules/reports/`) are read-only aggregate queries. They have no tables and
+  no caching yet. Every query reuses `owner_scope`, so report numbers can never include records the
+  caller couldn't open. Team leaderboards need the `reports:team` permission (managers and admins).
+- **Funnel:** a deal "reached" a stage if its stage history or current stage is at or past it,
+  and a won deal reached every open stage. Each stage's historical win rate is compared with its
+  configured probability, to check the forecast's main assumption.
+- **Forecast** is pipeline-weighted (amount × stage probability), bucketed by expected close
+  month, with separate overdue and no-date buckets. This was the agreed MVP. A trained forecast
+  model would need real closed-deal history first, and the calibration table shows when the
+  simple model drifts.
+- The seed walks each demo deal through the board, so stage history is realistic.
+
+## Production hardening (step 14)
+
+- **Topology:** Caddy (TLS) → nginx (SPA plus `/api` proxy) → uvicorn workers. Only Caddy publishes
+  ports. Migrations are a one-shot `migrate` service that the API waits for.
+- **Client IP:** Caddy overwrites `X-Forwarded-For`, nginx trusts it only from private networks
+  (`real_ip`) and forwards just the client address, and uvicorn runs with `--proxy-headers`.
+  Per-IP limits depend on this chain.
+- **Rate limits** (`app/core/rate_limit.py`): Redis fixed windows shared by all workers, failing
+  open. They are used for login, sign-up, invitation acceptance and AI drafts.
+- **Settings guard:** `Settings` validates itself when `ENVIRONMENT=production` and lists every
+  unsafe value at once.
+- **Headers:** the API sets `nosniff`, `X-Frame-Options`, `Referrer-Policy`, plus `no-store` and a
+  deny-all CSP on `/api`. nginx sets the SPA's CSP. Its headers live in one included file,
+  because nginx drops server-level `add_header` in any location that sets its own.
+- **CI** boots the production Compose file end to end, with a self-signed certificate for
+  `localhost`, and checks HTTPS, health and the headers.
+
+Details: [deployment.md](deployment.md), [security.md](security.md).
+
 ## Database conventions
 
 UUID primary keys (audit log uses a bigint identity), `timestamptz` everywhere, deterministic

@@ -86,7 +86,10 @@ export function DashboardPage() {
           </ul>
         </Card>
       </div>
-      <p className="mt-6 text-xs text-slate-400">Full reports and AI insights arrive in later steps.</p>
+      <p className="mt-6 text-sm text-slate-500">
+        Revenue, forecast, funnel and team numbers are on the{' '}
+        <Link to="/reports" className="text-brand-600 hover:underline">Reports</Link> page.
+      </p>
     </>
   )
 }

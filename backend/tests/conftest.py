@@ -12,6 +12,8 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["ENVIRONMENT"] = "test"
 os.environ["JWT_SECRET"] = "test-secret-not-for-production-0123456789"
 os.environ["REFRESH_COOKIE_SECURE"] = "false"
+# Redis is shared between tests and not rolled back; rate limit tests switch this on.
+os.environ["AUTH_RATE_LIMIT_ENABLED"] = "false"
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402

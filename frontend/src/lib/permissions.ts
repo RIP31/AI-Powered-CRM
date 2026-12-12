@@ -8,4 +8,5 @@ export const can = {
   managePipelines: (role?: Role) => role === 'admin',
   importData: (role?: Role) => role === 'admin' || role === 'manager',
   manageScoring: (role?: Role) => role === 'admin',
+  viewTeamReports: (role?: Role) => role === 'admin' || role === 'manager',
 }

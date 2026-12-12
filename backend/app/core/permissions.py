@@ -33,6 +33,7 @@ class Permission(enum.StrEnum):
     PIPELINES_MANAGE = "pipelines:manage"
     DATA_IMPORT = "data:import"
     SCORING_MANAGE = "scoring:manage"
+    REPORTS_TEAM = "reports:team"
 
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
@@ -44,6 +45,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.RECORDS_DELETE,
             Permission.RECORDS_REASSIGN,
             Permission.DATA_IMPORT,
+            Permission.REPORTS_TEAM,
         }
     ),
     Role.SALES_REP: frozenset({Permission.USERS_READ, Permission.TEAMS_READ}),

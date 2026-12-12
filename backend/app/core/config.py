@@ -39,6 +39,13 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 60.0
     ai_drafts_per_hour: int = 30
 
+    # Brute-force protection on the public auth endpoints (Redis, shared by all workers).
+    auth_rate_limit_enabled: bool = True
+    login_attempts_per_email: int = 10
+    login_attempts_per_ip: int = 50
+    login_window_seconds: int = 900
+    signups_per_ip_per_hour: int = 10
+
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 
     @field_validator("cors_origins", mode="before")
@@ -49,6 +56,37 @@ class Settings(BaseSettings):
         return value
 
 
+class UnsafeSettingsError(RuntimeError):
+    pass
+
+
+def production_problems(settings: Settings) -> list[str]:
+    """Development defaults that must never reach production. Empty outside production."""
+    if settings.environment != "production":
+        return []
+    problems = []
+    if not settings.refresh_cookie_secure:
+        problems.append("REFRESH_COOKIE_SECURE must be true (cookies only over HTTPS)")
+    if any(weak in settings.database_url for weak in (":crm@", ":change-me@")):
+        problems.append("DATABASE_URL uses a development or example password")
+    if "change-me" in settings.jwt_secret.get_secret_value():
+        problems.append("JWT_SECRET is still the example value")
+    for origin in settings.cors_origins:
+        if origin == "*" or not origin.startswith("https://"):
+            problems.append(f"CORS_ORIGINS entry {origin!r} must be an https:// origin")
+    if settings.llm_provider == "anthropic" and settings.anthropic_api_key is None:
+        problems.append("LLM_PROVIDER=anthropic needs ANTHROPIC_API_KEY")
+    if not settings.auth_rate_limit_enabled:
+        problems.append("AUTH_RATE_LIMIT_ENABLED must stay on in production")
+    return problems
+
+
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()  # jwt_secret etc. come from the environment
+    settings = Settings()  # jwt_secret etc. come from the environment
+    # Checked here rather than in a pydantic validator, whose error would echo the input
+    # values (secrets included) into the logs. Every problem is reported at once.
+    problems = production_problems(settings)
+    if problems:
+        raise UnsafeSettingsError("Unsafe production settings: " + "; ".join(problems))
+    return settings

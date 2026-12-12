@@ -37,9 +37,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    # Apply migrations, then serve. Fine for a single instance; with replicas,
-    # run migrations as a separate release step instead.
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    # Apply migrations, then serve. Fine for local use; docker-compose.prod.yml runs
+    # migrations as a separate one-shot service instead.
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --no-server-header"
 
   # Runs background jobs (reminders now; imports, scoring and email in later steps).
   worker:
